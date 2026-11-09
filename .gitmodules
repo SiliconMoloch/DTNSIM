@@ -1,3 +1,3 @@
-[submodule "external/ccsds-dtn-reference-scenarios"]
-	path = external/ccsds-dtn-reference-scenarios
-	url = git@github.com:esa/ccsds-dtn-reference-scenarios.git
+[submodule "external"]
+	path = external
+	url = https://github.com/esa/ccsds-dtn-reference-scenarios.git
