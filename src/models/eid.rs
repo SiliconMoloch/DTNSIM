@@ -1,8 +1,9 @@
 use crate::models::types::NodeId;
+use serde::Deserialize;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub struct EndpointId {
-    pub node_id: NodeId,
+    pub node_id:    NodeId,
     pub service_id: u64,
 }
 
