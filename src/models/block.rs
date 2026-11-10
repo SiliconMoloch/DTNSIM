@@ -1,12 +1,12 @@
-use crate::models::types::{SimTime};
 use crate::models::eid::EndpointId;
+use crate::models::types::SimTime;
 
 #[derive(Debug)]
 pub struct PrimaryBlock {
-    pub source_id:      EndpointId,
+    pub source_id: EndpointId,
     pub destination_id: EndpointId,
-    pub lifetime:       SimTime,
-    pub creation_time:  SimTime,
+    pub lifetime: SimTime,
+    pub creation_time: SimTime,
 }
 
 #[derive(Debug)]
@@ -15,4 +15,4 @@ pub enum ExtensionBlock {
     Bcb { target: u8, encrypted_key: Vec<u8> },
 }
 
-pub type    PayloadBlock = Vec<u8>;
+pub type PayloadBlock = Vec<u8>;
