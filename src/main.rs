@@ -2,6 +2,7 @@
 
 mod models;
 mod parse;
+mod simulation;
 mod ui;
 
 use crate::models::bundle::Bundle;
@@ -9,6 +10,8 @@ use crate::models::node::Node;
 use crate::parse::parse_args;
 use crate::parse::parse_files;
 use crate::parse::{EsaNode, EsaTraffic};
+use crate::simulation::simulation::SimEngine;
+use crate::simulation::time::{RealTime, SimTime, Time};
 use crate::ui::choose_scenario;
 use crate::ui::get_scenarios;
 use std::fs::File;
