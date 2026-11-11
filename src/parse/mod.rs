@@ -1,97 +1,48 @@
-use crate::models::eid::EndpointId;
-use serde::Deserialize;
-use std::env;
-use std::path::{Path, PathBuf};
-
-// Mirror for nodes.json
-#[derive(Debug, Deserialize)]
-pub struct EsaNode {
-    pub node_label: String,
-    pub node_name: String,
-    pub node_id: String, //EndpointId,
-}
-
-// Mirror for traffic.json
-#[derive(Debug, Deserialize)]
-pub struct EsaTraffic {
-    pub info: String,
-    pub src: String, //EndpointId,
-    pub dst: String, //EndpointId,
-    pub start_time: u64,
-    pub end_time: i64,
-    pub adu_size: usize,
-    pub interval: u64,
-    pub ttl: u64,
-}
-
-// Mirror for *_contacts.csv
-#[derive(Debug, Deserialize)]
-pub struct EsaContact {
-    pub source: String,
-    pub destination: String,
-
-    #[serde(rename = "contact_start(s)")]
-    pub contact_start: f64,
-
-    #[serde(rename = "contact_end(s)")]
-    pub contact_end: f64,
-
-    #[serde(rename = "data_rate(bps)")]
-    pub data_rate: f64,
-
-    #[serde(rename = "delay(s)")]
-    pub delay: f64,
-
-    #[serde(rename = "link_type ")]
-    pub link_type: String,
-}
-
-// Mirror for visibility.csv
-#[derive(Debug, Deserialize)]
-pub struct EsaVisibility {
-    pub source: String,
-    pub destination: String,
-
-    #[serde(rename = "contact_start(s)")]
-    pub contact_start: f64,
-
-    #[serde(rename = "contact_end(s)")]
-    pub contact_end: f64,
-
-    #[serde(rename = "data_rate(bps)")]
-    pub data_rate: f64,
-
-    #[serde(rename = "delay(s)")]
-    pub delay: f64,
-
-    #[serde(rename = "link_type # Simulation starting time: 2026-01-01T00:00:00 UTC")]
-    pub link_type: String,
-}
-
+pub mod files;
 pub mod csv;
 pub mod json;
+pub mod args;
 
-pub fn parse_files(path: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
-    csv::parse_csv_files(0)?;
-    println!(".csv files parsing complete!");
-    let (esa_node, esa_traffic) = json::parse_json_files(path).unwrap();
-    println!("Node: {:?}", esa_node);
-    println!("Traffic: {:?}", esa_traffic);
-    Ok(())
+use std::error::Error;
+use std::path::Path;
+
+use files::read_files;
+use csv::{parse_csv, CsvData};
+use json::{parse_json, JsonData};
+
+#[derive(Debug)]
+pub struct ParsedFiles {
+    pub csv_data: Vec<CsvData>,
+    pub json_data: Vec<JsonData>,
 }
 
-pub fn parse_args() -> Result<PathBuf, String> {
-    let args: Vec<String> = env::args().collect();
-    let package_path = env!("CARGO_MANIFEST_DIR");
-    let mut path: PathBuf;
+pub fn parse_files(path: &Path) -> Result<ParsedFiles, Box<dyn Error>> {
+    let json_paths = vec![
+        path.join("traffic.json"),
+        path.join("nodes.json"),
+        path.join("policy.json"),
+    ];
+    let json_files = read_files(&json_paths)?;
 
-    path = PathBuf::from(package_path);
-    if args.len() == 1 {
-        path.push("scenarios/");
-    } else if args.len() == 2 {
-        path.push(&args[1]);
-    } else {
-        return Err(String::from("too many args"));
-    }
-    return Ok(path);
+    let csv_paths = vec![
+        path.join("planned_contacts.csv"),
+        path.join("actual_contacts.csv"),
+        //path.join("visibility.csv"),
+    ];
+    let csv_files = read_files(&csv_paths)?;
+
+    let json_data = json_files
+        .iter()
+        .map(parse_json)
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let csv_data = csv_files
+        .iter()
+        .map(parse_csv)
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(ParsedFiles {
+        csv_data,
+        json_data,
+    })
 }

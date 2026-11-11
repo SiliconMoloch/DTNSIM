@@ -24,7 +24,7 @@ pub fn choose_scenario(path: &mut PathBuf) -> std::io::Result<u8> {
     let scenarios = get_scenarios(path.clone())?;
 
     for scenario in scenarios {
-        println!("{}", scenario)
+        //println!("{}", scenario)
     }
     path.push("low-earth-orbit_v1.0");
     Ok(0)

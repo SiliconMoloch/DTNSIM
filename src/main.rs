@@ -7,9 +7,9 @@ mod ui;
 
 use crate::models::bundle::Bundle;
 use crate::models::node::Node;
-use crate::parse::parse_args;
-use crate::parse::parse_files;
-use crate::parse::{EsaNode, EsaTraffic};
+use crate::parse::args::parse_args;
+use crate::models::esa::{EsaNode, EsaTraffic};
+//use crate::parse::parse_files;
 use crate::simulation::simulation::SimEngine;
 use crate::simulation::time::{RealTime, SimTime, Time};
 use crate::ui::choose_scenario;
@@ -18,14 +18,13 @@ use std::fs::File;
 use std::path::PathBuf;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut path = parse_args()?;
-    let scenario = choose_scenario(&mut path)?;
+    let scenarios_path = parse_args()?;
+    let mut sim = SimEngine::new(scenarios_path);
 
-    match scenario {
-        0 => {
-            parse_files(path.clone());
-            Ok(())
-        }
-        default => Ok(()),
-    }
+    choose_scenario(&mut sim.scenarios_path)?;
+    println!("{}", sim.scenarios_path().display());
+    let data = parse::parse_files(sim.scenarios_path())?;
+
+    //println!("{:?}", data);
+    Ok(())
 }
