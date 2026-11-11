@@ -1,8 +1,7 @@
-
 use serde::Deserialize;
 
 // nodes.json
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct EsaNode {
     pub node_label: String,
     pub node_name: String,
@@ -10,7 +9,7 @@ pub struct EsaNode {
 }
 
 // traffic.json
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct EsaTraffic {
     pub info: String,
     pub src: String,
@@ -23,7 +22,7 @@ pub struct EsaTraffic {
 }
 
 // policy.json
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct EsaPolicy {
     pub info: String,
     pub policy_target: String,
@@ -33,7 +32,7 @@ pub struct EsaPolicy {
 }
 
 // *.csv
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct EsaContact {
     pub source: String,
     pub destination: String,
@@ -54,9 +53,9 @@ pub struct EsaContact {
     pub link_type: String,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct EsaPContact(pub EsaContact);
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct EsaAContact(pub EsaContact);
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct EsaVisibility(pub EsaContact);

@@ -1,8 +1,8 @@
-use crate::models::esa::{EsaNode, EsaTraffic, EsaPolicy};
+use crate::models::esa::{EsaNode, EsaPolicy, EsaTraffic};
 use crate::parse::files::RawFile;
 use std::error::Error;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum JsonData {
     Nodes(Vec<EsaNode>),
     Traffic(Vec<EsaTraffic>),
@@ -10,14 +10,21 @@ pub enum JsonData {
 }
 
 pub fn parse_json(file: &RawFile) -> Result<JsonData, Box<dyn Error>> {
-    if file.path.file_name().is_some_and(|name| name == "nodes.json") {
+    if file
+        .path
+        .file_name()
+        .is_some_and(|name| name == "nodes.json")
+    {
         let data = serde_json::from_str(&file.content)?;
         Ok(JsonData::Nodes(data))
-    } else if file.path.file_name().is_some_and(|name| name == "traffic.json") {
+    } else if file
+        .path
+        .file_name()
+        .is_some_and(|name| name == "traffic.json")
+    {
         let data = serde_json::from_str(&file.content)?;
         Ok(JsonData::Traffic(data))
-    }
-    else {
+    } else {
         let data = serde_json::from_str(&file.content)?;
         Ok(JsonData::Policy(data))
     }

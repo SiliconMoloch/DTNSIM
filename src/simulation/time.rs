@@ -1,8 +1,8 @@
 use chrono::DateTime;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct SimTime {
-    value: u64,
+    value: u64, // seconds
 }
 
 impl SimTime {
@@ -11,12 +11,12 @@ impl SimTime {
     }
 
     pub fn from_real_time(real_time: &RealTime) -> Result<Self, chrono::ParseError> {
-        let dt = DateTime::parse_from_str(&real_time.value, "%Y-%m-%dT%H:%M:%S %Z")?;
-
+        let dt = DateTime::parse_from_rfc3339(real_time.value.as_str())?;
         Ok(Self::new(dt.timestamp() as u64))
     }
 }
 
+#[derive(Debug)]
 pub struct RealTime {
     value: String,
 }
@@ -33,6 +33,7 @@ impl RealTime {
     }
 }
 
+#[derive(Debug)]
 pub struct Time {
     pub sim_time: SimTime,
     pub real_time: RealTime,
