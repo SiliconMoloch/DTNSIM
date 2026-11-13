@@ -1,10 +1,10 @@
-use crate::models::bundle::Bundle;
+use crate::models::bundle::Bpv7;
 use crate::models::types::NodeId;
 
 #[derive(Debug)]
 pub struct Node {
     pub id: NodeId,
-    pub storage: Vec<Bundle>,
+    pub storage: Vec<Bpv7>,
     pub storage_capacity: usize,
     pub storage_used: usize,
 }
@@ -23,19 +23,5 @@ impl Node {
             storage_capacity: capacity,
             storage_used: 0,
         }
-    }
-    pub fn is_buffer_full(&self) -> bool {
-        self.storage_used >= self.storage_capacity
-    }
-
-    pub fn add_bundle(&mut self, bundle: Bundle) -> bool {
-        let size = bundle.size();
-
-        if size > self.storage_capacity.saturating_sub(self.storage_used) {
-            return false;
-        }
-        self.storage_used += size;
-        self.storage.push(bundle);
-        true
     }
 }

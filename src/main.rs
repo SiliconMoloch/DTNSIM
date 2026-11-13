@@ -5,14 +5,14 @@ mod parse;
 mod simulation;
 mod ui;
 
-use crate::models::bundle::Bundle;
+use crate::models::bundle::bpv7;
 use crate::models::esa::{EsaNode, EsaTraffic};
 use crate::models::node::Node;
+use crate::models::time::{RealTime, SimTime, Time};
 use crate::parse::args::parse_args;
 use crate::parse::csv::*;
 use crate::parse::json::*;
 use crate::simulation::simulation::SimEngine;
-use crate::simulation::time::{RealTime, SimTime, Time};
 use crate::ui::choose_scenario;
 use crate::ui::get_scenarios;
 use std::fs::File;

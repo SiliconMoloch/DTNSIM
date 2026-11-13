@@ -1,4 +1,4 @@
-use super::time::Time;
+use crate::models::time::*;
 use crate::models::esa::*;
 use std::path::PathBuf;
 
@@ -38,7 +38,7 @@ impl SimEngine {
                 esa_acontact: Vec::new(),
                 esa_visibility: Vec::new(),
             },
-            start_time: Time::new(0),
+            start_time: Time::new(1),
             end_time: Time::new(0),
             events: Vec::new(),
             scenarios_path,
