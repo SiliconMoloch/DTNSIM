@@ -5,7 +5,7 @@ mod parse;
 mod simulation;
 mod ui;
 
-use crate::models::bundle::bpv7;
+use crate::models::bundle::*;
 use crate::models::esa::{EsaNode, EsaTraffic};
 use crate::models::node::Node;
 use crate::models::time::{RealTime, SimTime, Time};
@@ -19,7 +19,7 @@ use std::fs::File;
 use std::path::PathBuf;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let scenarios_path = parse_args()?;
+    /*let scenarios_path = parse_args()?;
     let mut sim = SimEngine::new(scenarios_path);
 
     choose_scenario(&mut sim.scenarios_path)?;
@@ -57,5 +57,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     println!("{:?}", sim);
+    Ok(())*/
+
+    let mut test = Bpv7::new();
+
+    test.primary_block.version = 9;
+    println!("{:?}", test);
     Ok(())
+
 }
