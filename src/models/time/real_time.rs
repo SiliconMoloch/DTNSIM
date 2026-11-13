@@ -1,6 +1,6 @@
-use chrono::DateTime;
-use super::sim_time::SimTime;
 use super::DTN_EPOCH_OFFSET_MS;
+use super::sim_time::SimTime;
+use chrono::DateTime;
 
 #[derive(Debug)]
 pub struct RealTime {

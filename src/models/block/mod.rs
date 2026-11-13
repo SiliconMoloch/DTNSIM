@@ -1,5 +1,14 @@
 mod primary_block;
+// mod extension_block;
 mod payload_block;
 
 pub use self::primary_block::PrimaryBlock;
+// pub use self::extension_block::ExtensionBlock;
 pub use self::payload_block::PayloadBlock;
+
+#[derive(Debug)]
+pub enum BundleBlock {
+    Primary(PrimaryBlock),
+    //Extension(ExtensionBlock),
+    Payload(PayloadBlock),
+}

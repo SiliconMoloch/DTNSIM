@@ -1,5 +1,5 @@
-use super::sim_time::SimTime;
 use super::real_time::RealTime;
+use super::sim_time::SimTime;
 
 #[derive(Debug)]
 pub struct Time {

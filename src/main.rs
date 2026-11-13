@@ -18,6 +18,9 @@ use crate::ui::get_scenarios;
 use std::fs::File;
 use std::path::PathBuf;
 
+use crate::models::cbor::*;
+use cbor_tools::{CborType, Encode};
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     /*let scenarios_path = parse_args()?;
     let mut sim = SimEngine::new(scenarios_path);
@@ -58,11 +61,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!("{:?}", sim);
     Ok(())*/
-
+    /*
     let mut test = Bpv7::new();
 
-    test.primary_block.version = 9;
-    println!("{:?}", test);
-    Ok(())
+    test.bundle_blocks::Payload::payload_block.push(b'c');
+    test.payload_block.push(b'b');
+    test.payload_block.push(b'a');
+    println!("{:?}", test.payload_block);
 
+    let cbor_tree = CborType::from(test.payload_block);
+    let cbor_bytes = cbor_tree.encode();
+    println!("{:?}", cbor_bytes); */
+    Ok(())
 }
