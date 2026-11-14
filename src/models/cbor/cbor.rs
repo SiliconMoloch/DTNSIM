@@ -23,31 +23,28 @@ const U16_MAX_PLUS_ONE: u64 = U16_MAX + 1;
 const U32_MAX: u64 = u32::MAX as u64;
 const U32_MAX_PLUS_ONE: u64 = U32_MAX + 1;
 
-const U64_MAX: u64 = u64::MAX as u64;
-
 pub struct CborEncoder;
 
 impl CborEncoder {
     pub fn encode_argument(major_type: MajorType, data: u64, encoded: &mut Vec<u8>) {
         let initial_byte = major_type as u8;
 
-        encoded.push(initial_byte);
         match data {
-            0..=23 => encoded[0] |= data as u8,
+            0..=23 => encoded.push(initial_byte | data as u8),
             24..=U8_MAX => {
-                encoded[0] |= 24;
+                encoded.push(initial_byte | 24);
                 shift_and_push(encoded, data, 0);
             }
             U8_MAX_PLUS_ONE..=U16_MAX => {
-                encoded[0] |= 25;
+                encoded.push(initial_byte | 25);
                 shift_and_push(encoded, data, 8);
             }
             U16_MAX_PLUS_ONE..=U32_MAX => {
-                encoded[0] |= 26;
+                encoded.push(initial_byte | 26);
                 shift_and_push(encoded, data, 24);
             }
-            U32_MAX_PLUS_ONE..=U64_MAX => {
-                encoded[0] |= 27;
+            _ => {
+                encoded.push(initial_byte | 27);
                 shift_and_push(encoded, data, 56);
             }
         }
@@ -56,6 +53,14 @@ impl CborEncoder {
         let mut encoded = Vec::new();
 
         Self::encode_argument(MajorType::UnsignedInt, data, &mut encoded);
+        encoded
+    }
+
+    pub fn encode_bytes_string(data: &[u8]) -> Vec<u8> {
+        let mut encoded = Vec::new();
+
+        Self::encode_argument(MajorType::ByteString, data.len() as u64, &mut encoded);
+        encoded.extend_from_slice(data);
         encoded
     }
 }

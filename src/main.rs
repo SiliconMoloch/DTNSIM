@@ -5,7 +5,8 @@ mod parse;
 mod simulation;
 mod ui;
 
-use crate::models::bundle::*;
+use crate::models::block::{PayloadBlock, PrimaryBlock};
+use crate::models::bundle::BundleBlock;
 use crate::models::esa::{EsaNode, EsaTraffic};
 use crate::models::node::Node;
 use crate::models::time::{RealTime, SimTime, Time};
@@ -61,16 +62,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!("{:?}", sim);
     Ok(())*/
-    /*
-    let mut test = Bpv7::new();
+    //let mut bundle = Bpv7::new();
+    let mut primary_block = PrimaryBlock::new();
+    let values = ["abc", "", "feur"];
 
-    test.bundle_blocks::Payload::payload_block.push(b'c');
-    test.payload_block.push(b'b');
-    test.payload_block.push(b'a');
-    println!("{:?}", test.payload_block);
+    for value in values {
+        let cbor_tree = CborType::from(value.as_bytes());
+        let cbor_bytes = cbor_tree.encode();
 
-    let cbor_tree = CborType::from(test.payload_block);
-    let cbor_bytes = cbor_tree.encode();
-    println!("{:?}", cbor_bytes); */
+        let encoded = BundleBlock::encode_bytes_string(&primary_block, value.as_bytes());
+        println!("diy_cbor = {:?}", encoded);
+        println!("rea_cbor = {:?}", cbor_bytes);
+        println!("");
+    }
     Ok(())
 }
