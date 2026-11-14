@@ -1,10 +1,13 @@
 use crate::models::block::{PayloadBlock, PrimaryBlock};
-use crate::models::cbor::CborEncode;
+use crate::models::cbor::CborEncoder;
 use crate::models::eid::EndpointId;
 use crate::models::types::{BundleId, NodeId};
 
-pub trait BundleBlock: CborEncode {
+pub trait BundleBlock {
     fn raw_data(&self) -> &[u8];
+    fn encode_u64(&self, data: u64) -> Vec<u8> {
+        CborEncoder::encode_u64(data)
+    }
 }
 
 impl BundleBlock for PrimaryBlock {

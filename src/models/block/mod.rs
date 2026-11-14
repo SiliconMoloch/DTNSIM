@@ -1,6 +1,6 @@
-mod primary_block;
+pub mod primary_block;
 // mod extension_block;
-mod payload_block;
+pub mod payload_block;
 
 pub use self::primary_block::PrimaryBlock;
 // pub use self::extension_block::ExtensionBlock;
