@@ -6,14 +6,14 @@ pub mod json;
 use std::error::Error;
 use std::path::Path;
 
-use csv::{CsvData, parse_csv, parse_visibility_csv_header};
-use files::read_files;
-use json::{JsonData, parse_json};
+use self::csv::{CsvData, parse_csv, parse_visibility_csv_header};
+use self::files::read_files;
+use self::json::{JsonData, parse_json};
 
 #[derive(Debug)]
 pub struct ParsedFiles {
     pub csv_data: Vec<CsvData>,
-    pub simulation_start: String, // Written in visibility.csv header
+    pub simulation_start: String,
     pub json_data: Vec<JsonData>,
 }
 
@@ -23,6 +23,7 @@ pub fn parse_files(path: &Path) -> Result<ParsedFiles, Box<dyn Error>> {
         path.join("nodes.json"),
         path.join("policy.json"),
     ];
+
     let json_files = read_files(&json_paths)?;
 
     let csv_paths = vec![
@@ -30,8 +31,11 @@ pub fn parse_files(path: &Path) -> Result<ParsedFiles, Box<dyn Error>> {
         path.join("actual_contacts.csv"),
         path.join("visibility.csv"),
     ];
+
     let mut csv_files = read_files(&csv_paths)?;
+
     let (simulation_start, clean_header) = parse_visibility_csv_header(&csv_files[2].content);
+
     csv_files[2].content = clean_header;
 
     let json_data = json_files
