@@ -43,10 +43,62 @@ impl CborEncoder {
         encoded
     }
 
-    pub fn encode_bytes_string(data: &[u8]) -> Vec<u8> {
+    pub fn encode_i64(data: i64) -> Vec<u8> {
+        let mut encoded = Vec::new();
+
+        if data >= 0 {
+            Self::encode_argument(MajorType::UnsignedInt, data as u64, &mut encoded);
+        } else {
+            let argument = (-1i128 - data as i128) as u64;
+
+            Self::encode_argument(MajorType::NegativeInt, argument, &mut encoded);
+        }
+        encoded
+    }
+
+    pub fn encode_byte_string(data: &[u8]) -> Vec<u8> {
         let mut encoded = Vec::new();
 
         Self::encode_argument(MajorType::ByteString, data.len() as u64, &mut encoded);
+        encoded.extend_from_slice(data);
+        encoded
+    }
+
+    pub fn encode_text_string(data: &str) -> Vec<u8> {
+        let mut encoded = Vec::new();
+
+        Self::encode_argument(MajorType::TextString, data.len() as u64, &mut encoded);
+        encoded.extend_from_slice(data.as_bytes());
+        encoded
+    }
+
+    pub fn encode_array(elements: &[Vec<u8>]) -> Vec<u8> {
+        let mut encoded = Vec::new();
+
+        Self::encode_argument(MajorType::Array, elements.len() as u64, &mut encoded);
+
+        for element in elements {
+            encoded.extend_from_slice(element);
+        }
+
+        encoded
+    }
+
+    pub fn encode_map(entries: &[(Vec<u8>, Vec<u8>)]) -> Vec<u8> {
+        let mut encoded = Vec::new();
+
+        Self::encode_argument(MajorType::Map, entries.len() as u64, &mut encoded);
+        for (key, value) in entries {
+            encoded.extend_from_slice(key);
+            encoded.extend_from_slice(value);
+        }
+        encoded
+    }
+
+    pub fn encode_tag(tag: u64, data: &[u8]) -> Vec<u8> {
+        let mut encoded = Vec::new();
+
+        Self::encode_argument(MajorType::Tag, tag, &mut encoded);
         encoded.extend_from_slice(data);
         encoded
     }
