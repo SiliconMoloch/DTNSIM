@@ -1,3 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/cbor",
+    "crates/bpv7",
+    "crates/dtnsim",
+]
+
 [package]
 name	= "SimuDTN"
 version = "0.1.0"
