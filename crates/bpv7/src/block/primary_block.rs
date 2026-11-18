@@ -1,8 +1,7 @@
-use crate::models::bundle::BundleControlFlags;
-use crate::models::crc_type::CrcType;
-use crate::models::eid::EndpointId;
-use crate::models::time::BpTimestamp;
-use crate::models::types::SimTime;
+use crate::bundle::BundleControlFlags;
+use crate::crc_type::CrcType;
+use crate::eid::EndpointId;
+use crate::time::BpTimestamp;
 
 #[derive(Debug)]
 pub struct PrimaryBlock {
@@ -13,7 +12,7 @@ pub struct PrimaryBlock {
     pub source_eid: EndpointId,
     pub report_to_eid: EndpointId,
     pub creation_timestamp: BpTimestamp,
-    pub lifetime: SimTime,
+    pub lifetime: u64, //SimTime,
     pub fragment_offset: Option<u64>,
     pub total_adu_length: Option<u64>,
     pub crc_value: Option<Vec<u8>>,

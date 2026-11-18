@@ -1,5 +1,5 @@
-use crate::models::bundle::Bpv7;
-use crate::models::node::Node;
+use bpv7::bundle::Bpv7;
+use crate::node::Node;
 
 #[derive(Debug)]
 pub struct BundleAgent {

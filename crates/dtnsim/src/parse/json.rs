@@ -1,4 +1,4 @@
-use crate::models::esa::{EsaNode, EsaPolicy, EsaTraffic};
+use crate::esa::{EsaNode, EsaPolicy, EsaTraffic};
 use crate::parse::files::RawFile;
 use std::error::Error;
 

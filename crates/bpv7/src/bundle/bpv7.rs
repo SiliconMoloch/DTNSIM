@@ -1,7 +1,6 @@
-use crate::models::block::{PayloadBlock, PrimaryBlock};
-use crate::models::cbor::CborEncoder;
-use crate::models::eid::EndpointId;
-use crate::models::types::{BundleId, NodeId};
+use crate::block::{PayloadBlock, PrimaryBlock};
+use cbor::CborEncoder;
+
 
 pub trait BundleBlock {
     fn raw_data(&self) -> &[u8];

@@ -1,7 +1,7 @@
-use crate::models::esa::*;
-use crate::models::node::Node;
-use crate::models::time::{SimTime, Time};
-use crate::models::types::NodeId;
+use crate::esa::*;
+use crate::node::Node;
+use crate::time::{SimTime, Time};
+use crate::types::NodeId;
 
 use crate::parse::ParsedFiles;
 use crate::parse::csv::CsvData;
