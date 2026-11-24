@@ -122,7 +122,8 @@ impl SimEngine {
             }
         }
 
-        self.end_time = SimTime::new(self.sim_params.esa_acontact.last().unwrap().0.contact_end as u64);
+        self.end_time =
+            SimTime::new(self.sim_params.esa_acontact.last().unwrap().0.contact_end as u64);
 
         // 4. Create BundleAgents
         for (index, esa_node) in self.sim_params.esa_nodes.iter().enumerate() {

@@ -9,7 +9,7 @@ pub struct BpTimestamp {
 impl BpTimestamp {
     pub fn new() -> Self {
         Self {
-            bundle_creation_time: 0,//Time::new(0),
+            bundle_creation_time: 0, //Time::new(0),
             sequence_number: 0,
         }
     }

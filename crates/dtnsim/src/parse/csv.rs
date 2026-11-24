@@ -1,4 +1,4 @@
-use crate::esa::{EsaPContact, EsaContact, EsaAContact, EsaVisibility};
+use crate::esa::{EsaAContact, EsaContact, EsaPContact, EsaVisibility};
 use crate::parse::files::RawFile;
 use std::error::Error;
 use std::io::Cursor;

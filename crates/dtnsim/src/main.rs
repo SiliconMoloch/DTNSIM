@@ -4,9 +4,9 @@ mod esa;
 mod node;
 mod types;
 
-mod time;
 mod parse;
 mod simulation;
+mod time;
 mod ui;
 
 use crate::parse::args::parse_args;

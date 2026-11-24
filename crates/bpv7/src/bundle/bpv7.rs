@@ -1,7 +1,6 @@
 use crate::block::{PayloadBlock, PrimaryBlock};
 use cbor::CborEncoder;
 
-
 pub trait BundleBlock {
     fn raw_data(&self) -> &[u8];
     fn encode_u64(&self, data: u64) -> Vec<u8> {

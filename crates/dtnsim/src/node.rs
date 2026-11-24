@@ -1,5 +1,5 @@
-use bpv7::bundle::Bpv7;
 use crate::types::NodeId;
+use bpv7::bundle::Bpv7;
 
 #[derive(Debug)]
 pub struct Node {
