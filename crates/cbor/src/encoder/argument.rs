@@ -102,4 +102,26 @@ impl CborEncoder {
         encoded.extend_from_slice(data);
         encoded
     }
+
+    pub fn encode_f32(value: f32, encoded: &mut Vec<u8>) {
+        encoded.push(0xfa);
+        encoded.extend_from_slice(&value.to_bits().to_be_bytes());
+    }
+
+    pub fn encode_f64(value: f64, encoded: &mut Vec<u8>) {
+        encoded.push(0xfa);
+        encoded.extend_from_slice(&value.to_bits().to_be_bytes());
+    }
+
+    pub fn encode_bool(value: bool, encoded: &mut Vec<u8>) {
+        encoded.push(if value { 0xf5 } else { 0xf4});
+    }
+
+    pub fn encode_null(encoded: &mut Vec<u8>) {
+        encoded.push(0xf6)
+    }
+
+    pub fn encode_undefined(encoded: &mut Vec<u8>) {
+        encoded.push(0xf7);
+    }
 }
