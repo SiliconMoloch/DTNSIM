@@ -7,7 +7,7 @@ pub trait BundleBlock {
         CborEncoder::encode_u64(data)
     }
     fn encode_bytes_string(&self, data: &[u8]) -> Vec<u8> {
-        CborEncoder::encode_bytes_string(data)
+        CborEncoder::encode_byte_string(data)
     }
 }
 
