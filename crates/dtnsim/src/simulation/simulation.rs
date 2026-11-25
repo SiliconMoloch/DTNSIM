@@ -13,13 +13,10 @@ use std::collections::HashMap;
 use std::error::Error;
 use std::path::PathBuf;
 
-const DEFAULT_STORAGE_CAPACITY: usize = 1_000_000_000;
+use crate::simulation::event::{EventType, SimEvent};
+use crate::simulation::event_scheduler::EventScheduler;
 
-#[derive(Debug)]
-pub struct SimEvent {
-    pub time: SimTime,
-    pub event: String,
-}
+const DEFAULT_STORAGE_CAPACITY: usize = 1_000_000_000;
 
 #[derive(Debug)]
 pub struct SimParams {
@@ -57,7 +54,7 @@ pub struct SimEngine {
     pub current_time: SimTime,
     pub end_time: SimTime,
 
-    events: Vec<SimEvent>,
+    events: EventScheduler,
 
     pub scenarios_path: PathBuf,
 }
@@ -73,7 +70,7 @@ impl SimEngine {
             current_time: SimTime::new(1),
             end_time: SimTime::new(0),
 
-            events: Vec::new(),
+            events: EventScheduler::new(),
             scenarios_path,
         }
     }
@@ -157,17 +154,94 @@ impl SimEngine {
 
         Ok(())
     }
+    fn process_event(&mut self, event: SimEvent) {
+    match event.kind {
+        EventType::ContactStart {
+            source,
+            destination,
+        } => {
+            println!(
+                "[{:?}] Contact started: {} -> {}",
+                event.time.value,
+                source,
+                destination
+            );
+
+            // TODO: Activate contact
+        }
+
+        EventType::ContactEnd {
+            source,
+            destination,
+        } => {
+            println!(
+                "[{:?}] Contact ended: {} -> {}",
+                event.time.value,
+                source,
+                destination
+            );
+
+            // TODO: Deactivate contact
+        }
+
+        EventType::BundleGeneration {
+            source,
+            destination,
+            size,
+        } => {
+            println!(
+                "[{:?}] Bundle generated: {} -> {}, size: {}",
+                event.time.value,
+                source,
+                destination,
+                size
+            );
+
+            // TODO: Generate BPv7 Bundle
+        }
+
+        EventType::BundleExpiration {
+            node,
+            bundle_id,
+        } => {
+            println!(
+                "[{:?}] Bundle expired: {} at node {}",
+                event.time.value,
+                bundle_id,
+                node
+            );
+
+            // TODO: Delete expired Bundle
+        }
+
+        EventType::TransferComplete {
+            source,
+            destination,
+            bundle_id,
+        } => {
+            println!(
+                "[{:?}] Transfer completed: {} -> {}, bundle {}",
+                event.time.value,
+                source,
+                destination,
+                bundle_id
+            );
+
+            // TODO: Complete Bundle transfer
+        }
+    }
+}
+
+pub fn schedule_event(&mut self, event: SimEvent) {
+    self.events.schedule(event);
+}
 
     pub fn run(&mut self) {
         println!("Starting DTN simulation...");
 
-        // Temporary event loop.
-        // Event scheduling and processing will be implemented next.
-
-        while !self.events.is_empty() {
-            // TODO: retrieve the next chronological event
-            // TODO: update current_time
-            // TODO: dispatch event to the concerned BundleAgent
+        while let Some(event) = self.events.pop_next() {
+            self.current_time = event.time;
+            self.process_event(event);
         }
 
         println!("Simulation finished.");
