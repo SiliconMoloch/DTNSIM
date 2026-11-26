@@ -52,7 +52,6 @@ fn test_encode_f32_nan() {
     assert!(f32::from_bits(u32::from_be_bytes(encoded[1..5].try_into().unwrap())).is_nan());
 }
 
-
 #[test]
 fn test_encode_f32_against_ciborium() {
     let values = [
@@ -73,15 +72,9 @@ fn test_encode_f32_against_ciborium() {
 
         if value.is_nan() {
             assert_eq!(ours[0], reference[0]);
-            assert!(f32::from_bits(
-                u32::from_be_bytes(ours[1..5].try_into().unwrap())
-            ).is_nan());
+            assert!(f32::from_bits(u32::from_be_bytes(ours[1..5].try_into().unwrap())).is_nan());
         } else {
-            assert_eq!(
-                ours,
-                reference,
-                "Mismatch for f32 value: {value}"
-            );
+            assert_eq!(ours, reference, "Mismatch for f32 value: {value}");
         }
     }
 }
@@ -106,15 +99,9 @@ fn test_encode_f64_against_ciborium() {
 
         if value.is_nan() {
             assert_eq!(ours[0], reference[0]);
-            assert!(f64::from_bits(
-                u64::from_be_bytes(ours[1..9].try_into().unwrap())
-            ).is_nan());
+            assert!(f64::from_bits(u64::from_be_bytes(ours[1..9].try_into().unwrap())).is_nan());
         } else {
-            assert_eq!(
-                ours,
-                reference,
-                "Mismatch for f64 value: {value}"
-            );
+            assert_eq!(ours, reference, "Mismatch for f64 value: {value}");
         }
     }
 }
