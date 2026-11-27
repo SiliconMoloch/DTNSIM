@@ -1,3 +1,4 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum MajorType {
     UnsignedInt = 0 << 5, // 0b000_00000

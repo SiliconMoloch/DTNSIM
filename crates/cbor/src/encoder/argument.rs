@@ -1,5 +1,5 @@
 use super::CborEncoder;
-use crate::constants::{*};
+use crate::constants::*;
 use crate::major_type::MajorType;
 use crate::utils::shift_and_push;
 
