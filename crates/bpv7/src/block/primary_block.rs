@@ -18,7 +18,7 @@ pub struct PrimaryBlock {
 }
 
 impl PrimaryBlock {
-    pub fn new() -> Self {
+    pub fn new(creation_time: u64, sequence_number: u64) -> Self {
         Self {
             version: 7,
             bundle_control_flags: BundleControlFlags::new(),
@@ -26,7 +26,7 @@ impl PrimaryBlock {
             destination_eid: Eid::None,
             source_eid: Eid::None,
             report_to_eid: Eid::None,
-            creation_timestamp: BpTimestamp::new(),
+            creation_timestamp: BpTimestamp::new(creation_time, sequence_number),
             lifetime: 0,
             fragment_info: FragmentInfo::NotFragment,
         }

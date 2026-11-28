@@ -41,10 +41,10 @@ pub struct Bpv7 {
 }
 
 impl Bpv7 {
-    pub fn new() -> Self {
+    pub fn new(creation_time: u64, sequence_number: u64) -> Self {
         Self {
             bundle_blocks: BundleBlocks {
-                primary: PrimaryBlock::new(),
+                primary: PrimaryBlock::new(creation_time, sequence_number),
                 payload: PayloadBlock::new(),
             },
         }

@@ -1,16 +1,22 @@
-//use super::time::Time;
-
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BpTimestamp {
-    bundle_creation_time: u64, //Time,
+    creation_time: u64,
     sequence_number: u64,
 }
 
 impl BpTimestamp {
-    pub fn new() -> Self {
+    pub fn new(creation_time: u64, sequence_number: u64) -> Self {
         Self {
-            bundle_creation_time: 0, //Time::new(0),
-            sequence_number: 0,
+            creation_time,
+            sequence_number,
         }
+    }
+
+    pub fn creation_time(&self) -> u64 {
+        self.creation_time
+    }
+
+    pub fn sequence_number(&self) -> u64 {
+        self.sequence_number
     }
 }
