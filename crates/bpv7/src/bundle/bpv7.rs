@@ -1,4 +1,4 @@
-use crate::block::{PayloadBlock, PrimaryBlock};
+use crate::block::{CanonicalBlock, PrimaryBlock};
 use cbor::CborEncoder;
 
 pub trait BundleBlock {
@@ -17,21 +17,37 @@ impl BundleBlock for PrimaryBlock {
     }
 }
 
-impl BundleBlock for PayloadBlock {
+impl BundleBlock for CanonicalBlock {
     fn raw_data(&self) -> &[u8] {
-        self.as_slice()
+        self.data()
     }
 }
 
 #[derive(Debug)]
 pub struct BundleBlocks {
     pub primary: PrimaryBlock,
-    pub payload: PayloadBlock,
+    pub extensions: Vec<CanonicalBlock>,
+    pub payload: CanonicalBlock,
 }
 
 impl BundleBlocks {
+    pub fn new(creation_time: u64, sequence_number: u64) -> Self {
+        Self {
+            primary: PrimaryBlock::new(creation_time, sequence_number),
+            extensions: Vec::new(),
+            payload: CanonicalBlock::new_payload(Vec::new()),
+        }
+    }
+
     pub fn as_blocks(&self) -> Vec<&dyn BundleBlock> {
-        vec![&self.primary, &self.payload]
+        let mut blocks: Vec<&dyn BundleBlock> = vec![&self.primary];
+        blocks.extend(
+            self.extensions
+                .iter()
+                .map(|block| block as &dyn BundleBlock),
+        );
+        blocks.push(&self.payload);
+        blocks
     }
 }
 
@@ -43,10 +59,7 @@ pub struct Bpv7 {
 impl Bpv7 {
     pub fn new(creation_time: u64, sequence_number: u64) -> Self {
         Self {
-            bundle_blocks: BundleBlocks {
-                primary: PrimaryBlock::new(creation_time, sequence_number),
-                payload: PayloadBlock::new(),
-            },
+            bundle_blocks: BundleBlocks::new(creation_time, sequence_number),
         }
     }
 }
