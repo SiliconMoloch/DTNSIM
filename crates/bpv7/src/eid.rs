@@ -5,21 +5,23 @@ pub struct Ssp {
 }
 
 impl Ssp {
-    pub fn valid_ssp(ssp: &String) -> bool {
+    pub fn valid_ssp(_ssp: &String) -> bool {
         true
     }
     pub fn new(ssp: String) -> Option<Self> {
         if Self::valid_ssp(&ssp) {
             let rest = ssp.strip_prefix("//")?;
-            let (node, demux) = rest.split_once('/')?;
+            let (_node, demux) = rest.split_once('/')?;
+            let demux = demux.to_string();
 
-            Some(Self {
-                ssp: node.to_string(),
-                demux: demux.to_string(),
-            })
+            Some(Self { ssp, demux })
         } else {
             None
         }
+    }
+
+    pub fn ssp(&self) -> &str {
+        &self.ssp
     }
 }
 
