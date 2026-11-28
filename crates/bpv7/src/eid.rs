@@ -1,17 +1,46 @@
-//use crate::models::types::NodeId;
-use serde::Deserialize;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-pub struct EndpointId {
-    pub node_id: u64, //NodeId,
-    pub service_id: u64,
+#[derive(PartialEq, Debug, Clone)]
+pub struct Ssp {
+    ssp: String,
+    demux: String,
 }
 
-impl EndpointId {
-    pub fn new(node_id: u64 /*NodeId*/, service_id: u64) -> Self {
-        Self {
-            node_id,
-            service_id,
+impl Ssp {
+    pub fn valid_ssp(ssp: &String) -> bool {
+        true
+    }
+    pub fn new(ssp: String) -> Option<Self> {
+        if Self::valid_ssp(&ssp) {
+            let rest = ssp.strip_prefix("//")?;
+            let (node, demux) = rest.split_once('/')?;
+
+            Some(Self {
+                ssp: node.to_string(),
+                demux: demux.to_string(),
+            })
+        } else {
+            None
+        }
+    }
+}
+
+#[derive(PartialEq, Debug, Clone)]
+pub enum Eid {
+    Dtn(Ssp),
+    Ipn { node: u64, service: u64 },
+    None,
+    Unknown { scheme: u64, ssp: Vec<u8> },
+}
+
+impl Eid {
+    pub fn is_null(&self) -> bool {
+        matches!(self, Eid::None)
+    }
+    pub fn is_singleton(&self) -> Option<bool> {
+        match self {
+            Eid::Dtn(ssp) => Some(!ssp.demux.starts_with('~')),
+            Eid::Ipn { .. } => Some(true),
+            Eid::None => Some(false),
+            Eid::Unknown { .. } => None,
         }
     }
 }

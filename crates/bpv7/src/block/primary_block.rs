@@ -1,6 +1,6 @@
 use crate::bundle::BundleControlFlags;
 use crate::crc_type::CrcType;
-use crate::eid::EndpointId;
+use crate::eid::Eid;
 use crate::time::BpTimestamp;
 
 #[derive(Debug)]
@@ -8,9 +8,9 @@ pub struct PrimaryBlock {
     pub version: u8,
     pub bundle_control_flags: BundleControlFlags,
     pub crc_type: CrcType,
-    pub destination_eid: EndpointId,
-    pub source_eid: EndpointId,
-    pub report_to_eid: EndpointId,
+    pub destination_eid: Eid,
+    pub source_eid: Eid,
+    pub report_to_eid: Eid,
     pub creation_timestamp: BpTimestamp,
     pub lifetime: u64, //SimTime,
     pub fragment_offset: Option<u64>,
@@ -24,9 +24,9 @@ impl PrimaryBlock {
             version: 7,
             bundle_control_flags: BundleControlFlags::new(),
             crc_type: CrcType::None,
-            destination_eid: EndpointId::new(0, 0),
-            source_eid: EndpointId::new(0, 0),
-            report_to_eid: EndpointId::new(0, 0),
+            destination_eid: Eid::None,
+            source_eid: Eid::None,
+            report_to_eid: Eid::None,
             creation_timestamp: BpTimestamp::new(),
             lifetime: 0,
             fragment_offset: Some(0),
