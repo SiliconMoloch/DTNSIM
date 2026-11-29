@@ -150,30 +150,29 @@ impl SimEngine {
 
             self.agents.insert(node_id, agent);
         }
-        if let Some(contact) = self.sim_params.esa_acontact.first() {
-            let c = &contact.0;
+        
+        // Schedule all actual_contacts
+        
+        let contacts = self.sim_params.esa_acontact.clone();
 
+        for contact in contacts {
+            let c = &contact.0;
             if let (Some(source), Some(destination)) = (
                 self.resolve_node(&c.source),
                 self.resolve_node(&c.destination),
             ) {
                 let start = self.abs_time(c.contact_start);
-
-                let end = if c.contact_end < 0.0 {
-                    self.end_time
-                } else {
-                    self.abs_time(c.contact_end)
-                };
+                let end = if c.contact_end < 0.0 { self.end_time } else { self.abs_time(c.contact_end) };
 
                 self.schedule_event(SimEvent::new(
-                    start,
-                    EventType::ContactStart {
-                        source,
-                        destination,
-                        data_rate_bps: c.data_rate,
-                        delay_ms: duration_ms(c.delay),
-                        end_time: end,
-                    },
+                        start,
+                        EventType::ContactStart {
+                            source,
+                            destination,
+                            data_rate_bps: c.data_rate,
+                            delay_ms: duration_ms(c.delay),
+                            end_time: end,
+                },
                 ));
             }
         }
