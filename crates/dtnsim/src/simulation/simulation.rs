@@ -119,13 +119,6 @@ impl SimEngine {
 
                 CsvData::AContacts(contacts) => {
                     self.sim_params.esa_acontact = contacts;
-                    /*self.schedule_event(SimEvent::new(contacts.start, EventType::ContactStart {
-                        source,
-                        destination,
-                        data_rate_bps: contact.data_rate,
-                        delay_ms: duration_ms(contact.delay),
-                        end_time: end,
-                    }));*/
                 }
             }
         }
@@ -174,11 +167,65 @@ impl SimEngine {
                             end_time: end,
                 },
                 ));
+                self.schedule_event(SimEvent::new(
+                        end,
+                        EventType::ContactEnd {
+                            source,
+                            destination,
+                },
+                ));
             }
         }
 
         println!("Initialized {} BundleAgents", self.agents.len());
 
+        // Schedule bundle generation
+
+        const MAX_BUNDLES_PER_TRAFFIC: u64 = 1;
+
+        let traffic = self.sim_params.esa_traffic.clone();
+
+        for transfert in traffic {
+            if let (Some(source), Some(destination)) = (
+                self.resolve_node(&transfert.src),
+                self.resolve_node(&transfert.dst),
+            ) {
+                let interval = transfert.interval.max(1);
+                let mut t = transfert.start_time;
+                let mut count = 0;
+                while count < MAX_BUNDLES_PER_TRAFFIC {
+                      if transfert.end_time >= 0 && t > transfert.end_time as u64 {
+                        break;
+                    }
+
+                    let time = self.abs_time(t as f64);
+
+                    if time.value > self.end_time.value {
+                        break;
+                    }
+
+                    self.schedule_event(SimEvent::new(
+                        time,
+                        EventType::BundleGeneration {
+                            source,
+                            destination,
+                            size: transfert.adu_size,
+                        },
+                    ));
+
+                    count += 1;
+                    t = t.saturating_add(interval);
+                }
+                self.schedule_event(SimEvent::new(
+                        self.abs_time(transfert.start_time as f64), 
+                        EventType::BundleGeneration {
+                            source,
+                            destination,
+                            size: transfert.adu_size,
+                        }
+                    ));
+            }
+        }
         println!(
             "Loaded {} traffic definitions",
             self.sim_params.esa_traffic.len()
@@ -227,8 +274,8 @@ impl SimEngine {
                     "[{:?}] Contact ended: {} -> {}",
                     event.time.value, source, destination
                 );
-
-                // TODO: Deactivate contact
+                self.active_contacts.remove(&(source, destination));
+                // could remove wrong contact if overlap TODO
             }
 
             EventType::BundleGeneration {
