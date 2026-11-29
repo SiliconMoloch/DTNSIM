@@ -2,7 +2,6 @@ use super::CborDecoder;
 use crate::MajorType;
 
 impl CborDecoder {
-
     pub fn split_initial_byte(byte: u8) -> (u8, u8) {
         (byte >> 5, byte & 0b000_11111)
     }
@@ -28,9 +27,18 @@ mod tests {
 
     #[test]
     fn splits_initial_byte() {
-        assert_eq!(CborDecoder::split_initial_byte(0b100_00011), (0b100, 0b00011));
-        assert_eq!(CborDecoder::split_initial_byte(0b000_11000), (0b000, 0b11000));
-        assert_eq!(CborDecoder::split_initial_byte(0b111_10101), (0b111, 0b10101));
+        assert_eq!(
+            CborDecoder::split_initial_byte(0b100_00011),
+            (0b100, 0b00011)
+        );
+        assert_eq!(
+            CborDecoder::split_initial_byte(0b000_11000),
+            (0b000, 0b11000)
+        );
+        assert_eq!(
+            CborDecoder::split_initial_byte(0b111_10101),
+            (0b111, 0b10101)
+        );
     }
 
     #[test]
