@@ -17,6 +17,9 @@ use crate::simulation::event::{EventType, Link, SimEvent};
 use crate::simulation::event_scheduler::EventScheduler;
 use crate::time::duration_ms;
 
+use bpv7::block::CanonicalBlock;
+use bpv7::bundle::{Bpv7, BundleBlocks};
+
 const DEFAULT_STORAGE_CAPACITY: usize = 1_000_000_000;
 
 #[derive(Debug)]
@@ -60,6 +63,8 @@ pub struct SimEngine {
     events: EventScheduler,
 
     pub scenarios_path: PathBuf,
+
+    pub next_bundle_id: u64,
 }
 
 impl SimEngine {
@@ -76,6 +81,7 @@ impl SimEngine {
 
             events: EventScheduler::new(),
             scenarios_path,
+            next_bundle_id: 0,
         }
     }
 
@@ -256,10 +262,6 @@ impl SimEngine {
                 delay_ms,
                 end_time,
             } => {
-                println!(
-                    "[{:?}] Contact started: {} -> {}",
-                    event.time.value, source, destination
-                );
                 self.active_contacts.insert(
                     (source, destination),
                     Link {
@@ -268,6 +270,39 @@ impl SimEngine {
                         end_time,
                     },
                 );
+                println!(
+                    "[{:?}] Contact started: {} -> {}",
+                    event.time.value, source, destination
+                );
+                let bundle_ids: Vec<u64> = self
+                    .agents
+                    .get(&source)
+                    .map(|agent| {
+                        agent
+                            .node
+                            .storage
+                            .iter()
+                            .map(|bundle| {
+                                bundle
+                                    .bundle_blocks
+                                    .primary
+                                    .creation_timestamp
+                                    .sequence_number()
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+
+                for bundle_id in bundle_ids {
+                    self.schedule_event(SimEvent::new(
+                        event.time,
+                        EventType::TransferComplete {
+                            source,
+                            destination,
+                            bundle_id,
+                        },
+                    ));
+                }
             }
 
             EventType::ContactEnd {
@@ -292,16 +327,51 @@ impl SimEngine {
                     event.time.value, source, destination, size
                 );
 
-                // TODO: Generate BPv7 Bundle
+                let bundle_id = self.next_bundle_id;
+                self.next_bundle_id = self
+                    .next_bundle_id
+                    .checked_add(1)
+                    .expect("Bundle id overflow");
+
+                let bundle = Bpv7 {
+                    bundle_blocks: BundleBlocks {
+                        primary: bpv7::block::PrimaryBlock::new(event.time.value, bundle_id),
+                        extensions: Vec::new(),
+                        payload: CanonicalBlock::new_payload(vec![0u8; size]),
+                    },
+                };
+
+                if let Some(agent) = self.agents.get_mut(&source) {
+                    match agent.receive_bundle(bundle) {
+                        Ok(()) => println!(
+                            "[{:?}] Bundle #{} stored at node {}",
+                            event.time.value, bundle_id, source
+                        ),
+                        Err(_) => println!(
+                            "[{:?}] Bundle #{} dropped: no storage",
+                            event.time.value, bundle_id
+                        ),
+                    }
+                }
             }
 
             EventType::BundleExpiration { node, bundle_id } => {
+                if let Some(agent) = self.agents.get_mut(&node) {
+                    if let Some(index) = agent.node.storage.iter().position(|bundle| {
+                        bundle
+                            .bundle_blocks
+                            .primary
+                            .creation_timestamp
+                            .sequence_number()
+                            == bundle_id
+                    }) {
+                        agent.delete_bundle(index);
+                    }
+                }
                 println!(
                     "[{:?}] Bundle expired: {} at node {}",
                     event.time.value, bundle_id, node
                 );
-
-                // TODO: Delete expired Bundle
             }
 
             EventType::TransferComplete {
@@ -309,12 +379,59 @@ impl SimEngine {
                 destination,
                 bundle_id,
             } => {
-                println!(
-                    "[{:?}] Transfer completed: {} -> {}, bundle {}",
-                    event.time.value, source, destination, bundle_id
-                );
+                let Some(index) = self.agents.get(&source).and_then(|sender| {
+                    sender.node.storage.iter().position(|bundle| {
+                        bundle
+                            .bundle_blocks
+                            .primary
+                            .creation_timestamp
+                            .sequence_number()
+                            == bundle_id
+                    })
+                }) else {
+                    println!(
+                        "[{:?}] Transfer skipped: bundle {} not found at {}",
+                        event.time.value, bundle_id, source
+                    );
+                    return;
+                };
 
-                // TODO: Complete Bundle transfer
+                if !self.agents.contains_key(&destination) {
+                    println!(
+                        "[{:?}] Transfer skipped: receiver {} unknown",
+                        event.time.value, destination
+                    );
+                    return;
+                }
+
+                let size = self.agents[&source].node.storage[index]
+                    .bundle_blocks
+                    .payload
+                    .len();
+
+                let bundle = {
+                    let sender = self.agents.get_mut(&source).unwrap();
+                    let bundle = sender.node.storage.remove(index);
+                    sender.node.storage_used = sender.node.storage_used.saturating_sub(size);
+                    bundle
+                };
+
+                match self.agents.get_mut(&destination) {
+                    Some(receiver) => match receiver.receive_bundle(bundle) {
+                        Ok(()) => println!(
+                            "[{:?}] Transfer completed: {} -> {}, bundle {}",
+                            event.time.value, source, destination, bundle_id
+                        ),
+                        Err(_) => println!(
+                            "[{:?}] Transfer dropped: {} -> {}, bundle {} (no storage)",
+                            event.time.value, source, destination, bundle_id
+                        ),
+                    },
+                    None => println!(
+                        "[{:?}] Transfer skipped: receiver {} unknown",
+                        event.time.value, destination
+                    ),
+                }
             }
         }
     }
