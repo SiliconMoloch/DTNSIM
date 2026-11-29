@@ -18,7 +18,8 @@ pub struct EsaTraffic {
     pub end_time: i64,
     pub adu_size: usize,
     pub interval: u64,
-    pub ttl: u64,
+    #[serde(default)]
+    pub ttl: Option<u64>,
 }
 
 // policy.json

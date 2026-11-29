@@ -3,6 +3,7 @@
 mod esa;
 mod node;
 mod types;
+mod utils;
 
 mod parse;
 mod simulation;

@@ -11,8 +11,7 @@ struct ScheduledEvent {
 
 impl PartialEq for ScheduledEvent {
     fn eq(&self, other: &Self) -> bool {
-        self.event.time.value == other.event.time.value
-            && self.sequence == other.sequence
+        self.event.time.value == other.event.time.value && self.sequence == other.sequence
     }
 }
 

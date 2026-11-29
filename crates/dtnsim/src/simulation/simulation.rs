@@ -13,8 +13,9 @@ use std::collections::HashMap;
 use std::error::Error;
 use std::path::PathBuf;
 
-use crate::simulation::event::{EventType, SimEvent};
+use crate::simulation::event::{EventType, Link, SimEvent};
 use crate::simulation::event_scheduler::EventScheduler;
+use crate::time::duration_ms;
 
 const DEFAULT_STORAGE_CAPACITY: usize = 1_000_000_000;
 
@@ -50,6 +51,8 @@ pub struct SimEngine {
     // ESA node_id -> internal NodeId
     pub node_mapping: HashMap<String, NodeId>,
 
+    pub active_contacts: HashMap<(NodeId, NodeId), Link>,
+
     pub start_time: Time,
     pub current_time: SimTime,
     pub end_time: SimTime,
@@ -65,6 +68,7 @@ impl SimEngine {
             sim_params: SimParams::new(),
             agents: HashMap::new(),
             node_mapping: HashMap::new(),
+            active_contacts: HashMap::new(),
 
             start_time: Time::new(1),
             current_time: SimTime::new(1),
@@ -115,6 +119,13 @@ impl SimEngine {
 
                 CsvData::AContacts(contacts) => {
                     self.sim_params.esa_acontact = contacts;
+                    /*self.schedule_event(SimEvent::new(contacts.start, EventType::ContactStart {
+                        source,
+                        destination,
+                        data_rate_bps: contact.data_rate,
+                        delay_ms: duration_ms(contact.delay),
+                        end_time: end,
+                    }));*/
                 }
             }
         }
@@ -131,8 +142,40 @@ impl SimEngine {
             let agent = BundleAgent::new(node);
 
             self.node_mapping.insert(esa_node.node_id.clone(), node_id);
+            self.node_mapping
+                .insert(esa_node.node_label.clone(), node_id);
+            if let Some(prefix) = esa_node.node_id.split('.').next() {
+                self.node_mapping.insert(prefix.to_string(), node_id);
+            }
 
             self.agents.insert(node_id, agent);
+        }
+        if let Some(contact) = self.sim_params.esa_acontact.first() {
+            let c = &contact.0;
+
+            if let (Some(source), Some(destination)) = (
+                self.resolve_node(&c.source),
+                self.resolve_node(&c.destination),
+            ) {
+                let start = self.abs_time(c.contact_start);
+
+                let end = if c.contact_end < 0.0 {
+                    self.end_time
+                } else {
+                    self.abs_time(c.contact_end)
+                };
+
+                self.schedule_event(SimEvent::new(
+                    start,
+                    EventType::ContactStart {
+                        source,
+                        destination,
+                        data_rate_bps: c.data_rate,
+                        delay_ms: duration_ms(c.delay),
+                        end_time: end,
+                    },
+                ));
+            }
         }
 
         println!("Initialized {} BundleAgents", self.agents.len());
@@ -155,86 +198,80 @@ impl SimEngine {
         Ok(())
     }
     fn process_event(&mut self, event: SimEvent) {
-    match event.kind {
-        EventType::ContactStart {
-            source,
-            destination,
-        } => {
-            println!(
-                "[{:?}] Contact started: {} -> {}",
-                event.time.value,
-                source,
-                destination
-            );
-
-            // TODO: Activate contact
-        }
-
-        EventType::ContactEnd {
-            source,
-            destination,
-        } => {
-            println!(
-                "[{:?}] Contact ended: {} -> {}",
-                event.time.value,
-                source,
-                destination
-            );
-
-            // TODO: Deactivate contact
-        }
-
-        EventType::BundleGeneration {
-            source,
-            destination,
-            size,
-        } => {
-            println!(
-                "[{:?}] Bundle generated: {} -> {}, size: {}",
-                event.time.value,
+        match event.kind {
+            EventType::ContactStart {
                 source,
                 destination,
-                size
-            );
+                data_rate_bps,
+                delay_ms,
+                end_time,
+            } => {
+                println!(
+                    "[{:?}] Contact started: {} -> {}",
+                    event.time.value, source, destination
+                );
+                self.active_contacts.insert(
+                    (source, destination),
+                    Link {
+                        rate_bps: data_rate_bps,
+                        delay_ms,
+                        end_time,
+                    },
+                );
+            }
 
-            // TODO: Generate BPv7 Bundle
-        }
+            EventType::ContactEnd {
+                source,
+                destination,
+            } => {
+                println!(
+                    "[{:?}] Contact ended: {} -> {}",
+                    event.time.value, source, destination
+                );
 
-        EventType::BundleExpiration {
-            node,
-            bundle_id,
-        } => {
-            println!(
-                "[{:?}] Bundle expired: {} at node {}",
-                event.time.value,
+                // TODO: Deactivate contact
+            }
+
+            EventType::BundleGeneration {
+                source,
+                destination,
+                size,
+            } => {
+                println!(
+                    "[{:?}] Bundle generated: {} -> {}, size: {}",
+                    event.time.value, source, destination, size
+                );
+
+                // TODO: Generate BPv7 Bundle
+            }
+
+            EventType::BundleExpiration { node, bundle_id } => {
+                println!(
+                    "[{:?}] Bundle expired: {} at node {}",
+                    event.time.value, bundle_id, node
+                );
+
+                // TODO: Delete expired Bundle
+            }
+
+            EventType::TransferComplete {
+                source,
+                destination,
                 bundle_id,
-                node
-            );
+            } => {
+                println!(
+                    "[{:?}] Transfer completed: {} -> {}, bundle {}",
+                    event.time.value, source, destination, bundle_id
+                );
 
-            // TODO: Delete expired Bundle
-        }
-
-        EventType::TransferComplete {
-            source,
-            destination,
-            bundle_id,
-        } => {
-            println!(
-                "[{:?}] Transfer completed: {} -> {}, bundle {}",
-                event.time.value,
-                source,
-                destination,
-                bundle_id
-            );
-
-            // TODO: Complete Bundle transfer
+                // TODO: Complete Bundle transfer
+            }
         }
     }
-}
 
-pub fn schedule_event(&mut self, event: SimEvent) {
-    self.events.schedule(event);
-}
+    pub fn schedule_event(&mut self, event: SimEvent) {
+        self.events.schedule(event);
+    }
 
     pub fn run(&mut self) {
         println!("Starting DTN simulation...");

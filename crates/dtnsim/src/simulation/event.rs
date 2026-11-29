@@ -6,6 +6,9 @@ pub enum EventType {
     ContactStart {
         source: NodeId,
         destination: NodeId,
+        data_rate_bps: f64,
+        delay_ms: u64,
+        end_time: SimTime,
     },
 
     ContactEnd {
@@ -35,6 +38,13 @@ pub enum EventType {
 pub struct SimEvent {
     pub time: SimTime,
     pub kind: EventType,
+}
+
+#[derive(Debug, Clone)]
+pub struct Link {
+    pub rate_bps: f64,
+    pub delay_ms: u64,
+    pub end_time: SimTime,
 }
 
 impl SimEvent {

@@ -1,5 +1,6 @@
 use super::DTN_EPOCH_OFFSET_MS;
 use super::real_time::RealTime;
+use crate::simulation::SimEngine;
 use chrono::DateTime;
 
 #[derive(Clone, Copy, Debug)]
@@ -20,5 +21,11 @@ impl SimTime {
             return Ok(Self::new(0));
         }
         Ok(Self::new(dtn_ms as u64))
+    }
+}
+
+impl SimEngine {
+    pub fn abs_time(&self, seconds: f64) -> SimTime {
+        SimTime::new(self.start_time.sim_time.value + (seconds * 1000.0).round() as u64)
     }
 }
