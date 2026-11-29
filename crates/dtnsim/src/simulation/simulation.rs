@@ -143,9 +143,9 @@ impl SimEngine {
 
             self.agents.insert(node_id, agent);
         }
-        
+
         // Schedule all actual_contacts
-        
+
         let contacts = self.sim_params.esa_acontact.clone();
 
         for contact in contacts {
@@ -155,24 +155,28 @@ impl SimEngine {
                 self.resolve_node(&c.destination),
             ) {
                 let start = self.abs_time(c.contact_start);
-                let end = if c.contact_end < 0.0 { self.end_time } else { self.abs_time(c.contact_end) };
+                let end = if c.contact_end < 0.0 {
+                    self.end_time
+                } else {
+                    self.abs_time(c.contact_end)
+                };
 
                 self.schedule_event(SimEvent::new(
-                        start,
-                        EventType::ContactStart {
-                            source,
-                            destination,
-                            data_rate_bps: c.data_rate,
-                            delay_ms: duration_ms(c.delay),
-                            end_time: end,
-                },
+                    start,
+                    EventType::ContactStart {
+                        source,
+                        destination,
+                        data_rate_bps: c.data_rate,
+                        delay_ms: duration_ms(c.delay),
+                        end_time: end,
+                    },
                 ));
                 self.schedule_event(SimEvent::new(
-                        end,
-                        EventType::ContactEnd {
-                            source,
-                            destination,
-                },
+                    end,
+                    EventType::ContactEnd {
+                        source,
+                        destination,
+                    },
                 ));
             }
         }
@@ -194,7 +198,7 @@ impl SimEngine {
                 let mut t = transfert.start_time;
                 let mut count = 0;
                 while count < MAX_BUNDLES_PER_TRAFFIC {
-                      if transfert.end_time >= 0 && t > transfert.end_time as u64 {
+                    if transfert.end_time >= 0 && t > transfert.end_time as u64 {
                         break;
                     }
 
@@ -217,13 +221,13 @@ impl SimEngine {
                     t = t.saturating_add(interval);
                 }
                 self.schedule_event(SimEvent::new(
-                        self.abs_time(transfert.start_time as f64), 
-                        EventType::BundleGeneration {
-                            source,
-                            destination,
-                            size: transfert.adu_size,
-                        }
-                    ));
+                    self.abs_time(transfert.start_time as f64),
+                    EventType::BundleGeneration {
+                        source,
+                        destination,
+                        size: transfert.adu_size,
+                    },
+                ));
             }
         }
         println!(
