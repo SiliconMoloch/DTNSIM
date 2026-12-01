@@ -2,7 +2,7 @@
 
 A small Delay/Disruption Tolerant Networking simulator written in Rust. It is driven by the ESA/CCSDS reference scenarios and built around three crates: `dtnsim` (event engine, scenario parsing, UI and metrics), `bpv7` (minimal BPv7 structures: primary block and canonical blocks) and `cbor` (the CBOR encoder/decoder used by `bpv7`).
 
-*This project was made to develop my Rust skills and my knowledge of the DTN protocol and everything around it.*
+*This project was made to develop my Rust skills and deepen my knowledge of the DTN protocol.*
 
 ![Demo: selecting the custom scenario from the menu, then running the simulation](docs/demo.gif)
 
@@ -24,7 +24,7 @@ git submodule update --init --recursive   # only if you want the ESA scenarios
 ./fetch_scenarios.sh
 ```
 
-You can skip both commands. `scenarios/` is gitignored, so it is a convenient place to drop your own folders; the demo above picks `custom_scenario` through the interactive menu, which shows that a custom scenario works just like an ESA one. `compare.sh` is a separate scratch helper used to compare CSV headers between scenarios.
+You can skip both commands. `scenarios/` is gitignored, so it is a convenient place to drop your own folders.
 
 ## Build and test
 
@@ -69,11 +69,11 @@ Generated: 12 | Transferred: 770 | Delivered: 0 | Expired: 0 | Dropped: 0
 | `crates/bpv7` | minimal BPv7 structures: primary block, canonical blocks |
 | `crates/cbor` | CBOR encoder/decoder used by `bpv7` |
 
-Inside `dtnsim`, the code follows the execution order: `main.rs` → `parse/` → `simulation/engine.rs` → `simulation/event.rs` → `ui/`.
+Inside `dtnsim`, the code follows the execution order: `main.rs` → `ui/` → `parse/` → `simulation/engine.rs` → `simulation/event.rs`.
 
 ## Known limitations
 
-These simplifications keep the engine readable; they should be addressed before using the simulator for performance comparisons:
+These simplifications keep the engine readable; they should be addressed before using the simulator for any performance comparison:
 
 - minimal routing: a bundle is forwarded on every outgoing contact, without route computation. `delivered` can therefore stay at `0`;
 - BPv7 EIDs are still unset (`Eid::None`); the final destination is tracked in an internal `final_destinations` table;
@@ -84,7 +84,9 @@ These simplifications keep the engine readable; they should be addressed before 
 
 ## Next steps
 
+- finish CBOR and BPv7 so they are RFC compliant (CBOR decoder, RFC 9171 bundle encode/decode, CRC calculation and validation, real `dtn:`/`ipn:` EIDs, block extensions and fragmentation);
 - schedule `BundleExpiration` from the parsed TTLs;
 - carry the destination in the BPv7 EID and remove `final_destinations`;
 - identify contacts by an id rather than by pair;
-- add a simple routing policy and a test scenario that actually delivers bundles.
+- add a simple routing policy and a test scenario that actually delivers bundles;
+- connect the simulator to the [udpserv](https://github.com/SiliconMoloch/udpserv) server.
