@@ -65,6 +65,14 @@ pub struct SimEngine {
     pub scenarios_path: PathBuf,
 
     pub next_bundle_id: u64,
+
+    pub final_destinations: HashMap<NodeId, NodeId>,
+
+    pub generated: usize,
+    pub transferred: usize,
+    pub delivered: usize,
+    pub expired: usize,
+    pub dropped: usize,
 }
 
 impl SimEngine {
@@ -82,6 +90,12 @@ impl SimEngine {
             events: EventScheduler::new(),
             scenarios_path,
             next_bundle_id: 0,
+            final_destinations: HashMap::new(),
+            generated: 0,
+            transferred: 0,
+            delivered: 0,
+            expired: 0,
+            dropped: 0,
         }
     }
 
@@ -274,7 +288,7 @@ impl SimEngine {
                     "[{:?}] Contact started: {} -> {}",
                     event.time.value, source, destination
                 );
-                let bundle_ids: Vec<u64> = self
+                let bundles: Vec<(u64, usize)> = self
                     .agents
                     .get(&source)
                     .map(|agent| {
@@ -283,19 +297,27 @@ impl SimEngine {
                             .storage
                             .iter()
                             .map(|bundle| {
-                                bundle
-                                    .bundle_blocks
-                                    .primary
-                                    .creation_timestamp
-                                    .sequence_number()
+                                (
+                                    bundle
+                                        .bundle_blocks
+                                        .primary
+                                        .creation_timestamp
+                                        .sequence_number(),
+                                    bundle.bundle_blocks.payload.len(),
+                                )
                             })
                             .collect()
                     })
                     .unwrap_or_default();
 
-                for bundle_id in bundle_ids {
+                let rate = data_rate_bps.max(1.0);
+
+                for (bundle_id, size) in bundles {
+                    let duration_ms =
+                        (size as f64 * 8.0 / rate * 1000.0).round() as u64 + delay_ms;
+
                     self.schedule_event(SimEvent::new(
-                        event.time,
+                        SimTime::new(event.time.value + duration_ms),
                         EventType::TransferComplete {
                             source,
                             destination,
@@ -341,21 +363,35 @@ impl SimEngine {
                     },
                 };
 
+                let mut stored = false;
+
                 if let Some(agent) = self.agents.get_mut(&source) {
                     match agent.receive_bundle(bundle) {
-                        Ok(()) => println!(
-                            "[{:?}] Bundle #{} stored at node {}",
-                            event.time.value, bundle_id, source
-                        ),
+                        Ok(()) => {
+                            stored = true;
+                            println!(
+                                "[{:?}] Bundle #{} stored at node {}",
+                                event.time.value, bundle_id, source
+                            );
+                        }
                         Err(_) => println!(
                             "[{:?}] Bundle #{} dropped: no storage",
                             event.time.value, bundle_id
                         ),
                     }
                 }
+
+                if stored {
+                    self.generated += 1;
+                    self.final_destinations.insert(bundle_id, destination);
+                } else {
+                    self.dropped += 1;
+                }
             }
 
             EventType::BundleExpiration { node, bundle_id } => {
+                let mut deleted = false;
+
                 if let Some(agent) = self.agents.get_mut(&node) {
                     if let Some(index) = agent.node.storage.iter().position(|bundle| {
                         bundle
@@ -366,8 +402,15 @@ impl SimEngine {
                             == bundle_id
                     }) {
                         agent.delete_bundle(index);
+                        deleted = true;
                     }
                 }
+
+                if deleted {
+                    self.expired += 1;
+                    self.final_destinations.remove(&bundle_id);
+                }
+
                 println!(
                     "[{:?}] Bundle expired: {} at node {}",
                     event.time.value, bundle_id, node
@@ -379,6 +422,8 @@ impl SimEngine {
                 destination,
                 bundle_id,
             } => {
+                let final_destination = self.final_destinations.get(&bundle_id).copied();
+
                 let Some(index) = self.agents.get(&source).and_then(|sender| {
                     sender.node.storage.iter().position(|bundle| {
                         bundle
@@ -416,21 +461,40 @@ impl SimEngine {
                     bundle
                 };
 
-                match self.agents.get_mut(&destination) {
-                    Some(receiver) => match receiver.receive_bundle(bundle) {
-                        Ok(()) => println!(
+                if final_destination == Some(destination) {
+                    self.transferred += 1;
+                    self.delivered += 1;
+                    self.final_destinations.remove(&bundle_id);
+                    println!(
+                        "[{:?}] Bundle delivered: {} at node {}",
+                        event.time.value, bundle_id, destination
+                    );
+                } else {
+                    let stored = match self.agents.get_mut(&destination) {
+                        Some(receiver) => receiver.receive_bundle(bundle).is_ok(),
+                        None => {
+                            println!(
+                                "[{:?}] Transfer skipped: receiver {} unknown",
+                                event.time.value, destination
+                            );
+                            return;
+                        }
+                    };
+
+                    if stored {
+                        self.transferred += 1;
+                        println!(
                             "[{:?}] Transfer completed: {} -> {}, bundle {}",
                             event.time.value, source, destination, bundle_id
-                        ),
-                        Err(_) => println!(
+                        );
+                    } else {
+                        self.dropped += 1;
+                        self.final_destinations.remove(&bundle_id);
+                        println!(
                             "[{:?}] Transfer dropped: {} -> {}, bundle {} (no storage)",
                             event.time.value, source, destination, bundle_id
-                        ),
-                    },
-                    None => println!(
-                        "[{:?}] Transfer skipped: receiver {} unknown",
-                        event.time.value, destination
-                    ),
+                        );
+                    }
                 }
             }
         }
@@ -449,5 +513,9 @@ impl SimEngine {
         }
 
         println!("Simulation finished.");
+        println!(
+            "Generated: {} | Transferred: {} | Delivered: {} | Expired: {} | Dropped: {}",
+            self.generated, self.transferred, self.delivered, self.expired, self.dropped
+        );
     }
 }
