@@ -34,7 +34,7 @@ pub fn choose_scenario(path: &mut PathBuf) -> std::io::Result<u8> {
     };
 
     let result = Select::with_theme(&theme)
-        .with_prompt("Choose scenario from {:?}:")
+        .with_prompt("Choose a scenario:")
         .items(&scenarios)
         .default(0)
         .clear(false)
@@ -47,7 +47,7 @@ pub fn choose_scenario(path: &mut PathBuf) -> std::io::Result<u8> {
     match result {
         Ok(Some(selection)) => {
             path.push(&scenarios[selection]);
-            println!("Choosen scenario: {:?}", path);
+            println!("Chosen scenario: {:?}", path);
             Ok(1)
         }
         Ok(None) => Ok(0),
