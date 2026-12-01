@@ -4,6 +4,8 @@ use super::sim_time::SimTime;
 #[derive(Debug)]
 pub struct Time {
     pub sim_time: SimTime,
+    /// Kept for display and debugging; the engine only advances on `sim_time`.
+    #[allow(dead_code)]
     pub real_time: RealTime,
 }
 

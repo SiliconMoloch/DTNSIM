@@ -1,3 +1,8 @@
+//! Min-heap of simulation events, ordered by time then insertion sequence.
+//!
+//! `peek_next`, `is_empty` and `len` are kept as small inspection helpers.
+#![allow(dead_code)]
+
 use std::cmp::{Ordering, Reverse};
 use std::collections::BinaryHeap;
 

@@ -1,6 +1,5 @@
 use dialoguer::{Select, console::Term, theme::ColorfulTheme};
 use std::fs;
-use std::path::Path;
 use std::path::PathBuf;
 
 pub fn get_scenarios(path: PathBuf) -> std::io::Result<Vec<String>> {
@@ -11,10 +10,10 @@ pub fn get_scenarios(path: PathBuf) -> std::io::Result<Vec<String>> {
             let entry = entry?;
             let entry_path = entry.path();
 
-            if entry_path.is_dir() {
-                if let Some(folder_name) = entry_path.file_name().and_then(|n| n.to_str()) {
-                    scenarios.push(folder_name.to_string());
-                }
+            if entry_path.is_dir()
+                && let Some(folder_name) = entry_path.file_name().and_then(|n| n.to_str())
+            {
+                scenarios.push(folder_name.to_string());
             }
         }
     }

@@ -1,3 +1,5 @@
+//! Events handled by the discrete-event engine.
+
 use crate::time::SimTime;
 use crate::types::{BundleId, NodeId};
 
@@ -22,6 +24,8 @@ pub enum EventType {
         size: usize,
     },
 
+    /// Parsed TTLs are not scheduled yet; the handler is already in place.
+    #[allow(dead_code)]
     BundleExpiration {
         node: NodeId,
         bundle_id: BundleId,
@@ -40,6 +44,8 @@ pub struct SimEvent {
     pub kind: EventType,
 }
 
+/// Link state recorded when a contact opens; routing consumes it later.
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct Link {
     pub rate_bps: f64,

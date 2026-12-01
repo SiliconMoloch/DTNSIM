@@ -1,3 +1,9 @@
+//! ESA scenario model.
+//!
+//! Some fields are parsed for scenario fidelity but not consumed by the
+//! simplified simulation yet; they are kept so loaded data stays complete.
+#![allow(dead_code)]
+
 use serde::Deserialize;
 
 // nodes.json

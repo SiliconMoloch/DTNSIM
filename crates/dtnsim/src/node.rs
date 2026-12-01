@@ -3,6 +3,8 @@ use bpv7::bundle::Bpv7;
 
 #[derive(Debug)]
 pub struct Node {
+    /// Internal id kept for future routing decisions.
+    #[allow(dead_code)]
     pub id: NodeId,
     pub storage: Vec<Bpv7>,
     pub storage_capacity: usize,

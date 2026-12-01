@@ -41,8 +41,7 @@ pub fn parse_visibility_csv_header(content: &str) -> (String, String) {
             Some(offset) => &after_label[..offset],
             None => after_label,
         };
-        let final_date_str = date_str.replace(" UTC", "Z");
-        String::from(final_date_str)
+        date_str.replace(" UTC", "Z")
     } else {
         String::from("2026-01-01T00:00:00Z")
     };

@@ -1,3 +1,5 @@
+//! Bundle storage lifecycle for one DTN node.
+
 use crate::node::Node;
 use bpv7::bundle::Bpv7;
 
@@ -18,11 +20,12 @@ impl BundleAgent {
             .is_some_and(|total| total <= self.node.storage_capacity)
     }
 
-    pub fn receive_bundle(&mut self, bundle: Bpv7) -> Result<(), Bpv7> {
+    /// Stores a bundle, or returns it boxed when capacity is exhausted.
+    pub fn receive_bundle(&mut self, bundle: Bpv7) -> Result<(), Box<Bpv7>> {
         let required = bundle.bundle_blocks.payload.len();
 
         if !self.has_storage_space(required) {
-            return Err(bundle);
+            return Err(Box::new(bundle));
         }
 
         self.node.storage_used += required;
@@ -42,9 +45,5 @@ impl BundleAgent {
         self.node.storage_used = self.node.storage_used.saturating_sub(size);
 
         true
-    }
-
-    pub fn storage_len(&self) -> usize {
-        self.node.storage.len()
     }
 }
