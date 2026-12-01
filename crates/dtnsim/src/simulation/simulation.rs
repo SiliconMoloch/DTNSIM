@@ -313,8 +313,7 @@ impl SimEngine {
                 let rate = data_rate_bps.max(1.0);
 
                 for (bundle_id, size) in bundles {
-                    let duration_ms =
-                        (size as f64 * 8.0 / rate * 1000.0).round() as u64 + delay_ms;
+                    let duration_ms = (size as f64 * 8.0 / rate * 1000.0).round() as u64 + delay_ms;
 
                     self.schedule_event(SimEvent::new(
                         SimTime::new(event.time.value + duration_ms),
