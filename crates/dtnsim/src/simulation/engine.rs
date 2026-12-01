@@ -290,7 +290,10 @@ impl SimEngine {
             self.sim_params.esa_acontact.len()
         );
     }
+
     fn process_event(&mut self, event: SimEvent) {
+        let now = event.time;
+
         match event.kind {
             EventType::ContactStart {
                 source,
@@ -298,228 +301,268 @@ impl SimEngine {
                 data_rate_bps,
                 delay_ms,
                 end_time,
-            } => {
-                self.active_contacts.insert(
-                    (source, destination),
-                    Link {
-                        rate_bps: data_rate_bps,
-                        delay_ms,
-                        end_time,
-                    },
-                );
-                println!(
-                    "[{:?}] Contact started: {} -> {}",
-                    event.time.value, source, destination
-                );
-                let bundles: Vec<(u64, usize)> = self
-                    .agents
-                    .get(&source)
-                    .map(|agent| {
-                        agent
-                            .node
-                            .storage
-                            .iter()
-                            .map(|bundle| {
-                                (
-                                    bundle
-                                        .bundle_blocks
-                                        .primary
-                                        .creation_timestamp
-                                        .sequence_number(),
-                                    bundle.bundle_blocks.payload.len(),
-                                )
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
-
-                let rate = data_rate_bps.max(1.0);
-
-                for (bundle_id, size) in bundles {
-                    let duration_ms = (size as f64 * 8.0 / rate * 1000.0).round() as u64 + delay_ms;
-
-                    self.schedule_event(SimEvent::new(
-                        SimTime::new(event.time.value + duration_ms),
-                        EventType::TransferComplete {
-                            source,
-                            destination,
-                            bundle_id,
-                        },
-                    ));
-                }
-            }
-
+            } => self.handle_contact_start(
+                now,
+                source,
+                destination,
+                data_rate_bps,
+                delay_ms,
+                end_time,
+            ),
             EventType::ContactEnd {
                 source,
                 destination,
-            } => {
-                println!(
-                    "[{:?}] Contact ended: {} -> {}",
-                    event.time.value, source, destination
-                );
-                self.active_contacts.remove(&(source, destination));
-                // could remove wrong contact if overlap TODO
-            }
-
+            } => self.handle_contact_end(now, source, destination),
             EventType::BundleGeneration {
                 source,
                 destination,
                 size,
-            } => {
-                println!(
-                    "[{:?}] Bundle generated: {} -> {}, size: {}",
-                    event.time.value, source, destination, size
-                );
-
-                let bundle_id = self.next_bundle_id;
-                self.next_bundle_id = self
-                    .next_bundle_id
-                    .checked_add(1)
-                    .expect("Bundle id overflow");
-
-                let bundle = Bpv7 {
-                    bundle_blocks: BundleBlocks {
-                        primary: bpv7::block::PrimaryBlock::new(event.time.value, bundle_id),
-                        extensions: Vec::new(),
-                        payload: CanonicalBlock::new_payload(vec![0u8; size]),
-                    },
-                };
-
-                let mut stored = false;
-
-                if let Some(agent) = self.agents.get_mut(&source) {
-                    match agent.receive_bundle(bundle) {
-                        Ok(()) => {
-                            stored = true;
-                            println!(
-                                "[{:?}] Bundle #{} stored at node {}",
-                                event.time.value, bundle_id, source
-                            );
-                        }
-                        Err(_) => println!(
-                            "[{:?}] Bundle #{} dropped: no storage",
-                            event.time.value, bundle_id
-                        ),
-                    }
-                }
-
-                if stored {
-                    self.metrics.generated += 1;
-                    self.final_destinations.insert(bundle_id, destination);
-                } else {
-                    self.metrics.dropped += 1;
-                }
-            }
-
+            } => self.handle_bundle_generation(now, source, destination, size),
             EventType::BundleExpiration { node, bundle_id } => {
-                let mut deleted = false;
-
-                if let Some(agent) = self.agents.get_mut(&node)
-                    && let Some(index) = agent.node.storage.iter().position(|bundle| {
-                        bundle
-                            .bundle_blocks
-                            .primary
-                            .creation_timestamp
-                            .sequence_number()
-                            == bundle_id
-                    })
-                {
-                    agent.delete_bundle(index);
-                    deleted = true;
-                }
-
-                if deleted {
-                    self.metrics.expired += 1;
-                    self.final_destinations.remove(&bundle_id);
-                }
-
-                println!(
-                    "[{:?}] Bundle expired: {} at node {}",
-                    event.time.value, bundle_id, node
-                );
+                self.handle_bundle_expiration(now, node, bundle_id)
             }
-
             EventType::TransferComplete {
                 source,
                 destination,
                 bundle_id,
-            } => {
-                let final_destination = self.final_destinations.get(&bundle_id).copied();
+            } => self.handle_transfer_complete(now, source, destination, bundle_id),
+        }
+    }
 
-                let Some(index) = self.agents.get(&source).and_then(|sender| {
-                    sender.node.storage.iter().position(|bundle| {
-                        bundle
-                            .bundle_blocks
-                            .primary
-                            .creation_timestamp
-                            .sequence_number()
-                            == bundle_id
-                    })
-                }) else {
-                    println!(
-                        "[{:?}] Transfer skipped: bundle {} not found at {}",
-                        event.time.value, bundle_id, source
-                    );
-                    return;
-                };
+    /// Opens a contact and schedules one transfer completion per stored bundle.
+    fn handle_contact_start(
+        &mut self,
+        now: SimTime,
+        source: NodeId,
+        destination: NodeId,
+        data_rate_bps: f64,
+        delay_ms: u64,
+        end_time: SimTime,
+    ) {
+        self.active_contacts.insert(
+            (source, destination),
+            Link {
+                rate_bps: data_rate_bps,
+                delay_ms,
+                end_time,
+            },
+        );
+        println!(
+            "[{:?}] Contact started: {} -> {}",
+            now.value, source, destination
+        );
 
-                if !self.agents.contains_key(&destination) {
+        let bundles = self.stored_bundles(source);
+        let rate = data_rate_bps.max(1.0);
+
+        for (bundle_id, size) in bundles {
+            let duration_ms = (size as f64 * 8.0 / rate * 1000.0).round() as u64 + delay_ms;
+
+            self.schedule_event(SimEvent::new(
+                SimTime::new(now.value + duration_ms),
+                EventType::TransferComplete {
+                    source,
+                    destination,
+                    bundle_id,
+                },
+            ));
+        }
+    }
+
+    /// Closes a contact.
+    ///
+    /// Contacts are keyed by node pair, so overlapping contacts on the same
+    /// pair are not distinguished yet.
+    fn handle_contact_end(&mut self, now: SimTime, source: NodeId, destination: NodeId) {
+        println!(
+            "[{:?}] Contact ended: {} -> {}",
+            now.value, source, destination
+        );
+        self.active_contacts.remove(&(source, destination));
+    }
+
+    /// Creates a bundle and remembers its final node for the simplified router.
+    fn handle_bundle_generation(
+        &mut self,
+        now: SimTime,
+        source: NodeId,
+        destination: NodeId,
+        size: usize,
+    ) {
+        println!(
+            "[{:?}] Bundle generated: {} -> {}, size: {}",
+            now.value, source, destination, size
+        );
+
+        let bundle_id = self.next_bundle_id;
+        self.next_bundle_id = self
+            .next_bundle_id
+            .checked_add(1)
+            .expect("Bundle id overflow");
+
+        let bundle = Bpv7 {
+            bundle_blocks: BundleBlocks {
+                primary: bpv7::block::PrimaryBlock::new(now.value, bundle_id),
+                extensions: Vec::new(),
+                payload: CanonicalBlock::new_payload(vec![0u8; size]),
+            },
+        };
+
+        let mut stored = false;
+
+        if let Some(agent) = self.agents.get_mut(&source) {
+            match agent.receive_bundle(bundle) {
+                Ok(()) => {
+                    stored = true;
                     println!(
-                        "[{:?}] Transfer skipped: receiver {} unknown",
-                        event.time.value, destination
+                        "[{:?}] Bundle #{} stored at node {}",
+                        now.value, bundle_id, source
                     );
-                    return;
                 }
-
-                let size = self.agents[&source].node.storage[index]
-                    .bundle_blocks
-                    .payload
-                    .len();
-
-                let bundle = {
-                    let sender = self.agents.get_mut(&source).unwrap();
-                    let bundle = sender.node.storage.remove(index);
-                    sender.node.storage_used = sender.node.storage_used.saturating_sub(size);
-                    bundle
-                };
-
-                if final_destination == Some(destination) {
-                    self.metrics.transferred += 1;
-                    self.metrics.delivered += 1;
-                    self.final_destinations.remove(&bundle_id);
-                    println!(
-                        "[{:?}] Bundle delivered: {} at node {}",
-                        event.time.value, bundle_id, destination
-                    );
-                } else {
-                    let stored = match self.agents.get_mut(&destination) {
-                        Some(receiver) => receiver.receive_bundle(bundle).is_ok(),
-                        None => {
-                            println!(
-                                "[{:?}] Transfer skipped: receiver {} unknown",
-                                event.time.value, destination
-                            );
-                            return;
-                        }
-                    };
-
-                    if stored {
-                        self.metrics.transferred += 1;
-                        println!(
-                            "[{:?}] Transfer completed: {} -> {}, bundle {}",
-                            event.time.value, source, destination, bundle_id
-                        );
-                    } else {
-                        self.metrics.dropped += 1;
-                        self.final_destinations.remove(&bundle_id);
-                        println!(
-                            "[{:?}] Transfer dropped: {} -> {}, bundle {} (no storage)",
-                            event.time.value, source, destination, bundle_id
-                        );
-                    }
-                }
+                Err(_) => println!(
+                    "[{:?}] Bundle #{} dropped: no storage",
+                    now.value, bundle_id
+                ),
             }
         }
+
+        if stored {
+            self.metrics.generated += 1;
+            self.final_destinations.insert(bundle_id, destination);
+        } else {
+            self.metrics.dropped += 1;
+        }
+    }
+
+    /// Removes an expired bundle by id; storage indices shift on every removal.
+    fn handle_bundle_expiration(&mut self, now: SimTime, node: NodeId, bundle_id: u64) {
+        let index = self.find_bundle_index(node, bundle_id);
+
+        if let Some(agent) = self.agents.get_mut(&node)
+            && let Some(index) = index
+        {
+            agent.delete_bundle(index);
+            self.metrics.expired += 1;
+            self.final_destinations.remove(&bundle_id);
+        }
+
+        println!(
+            "[{:?}] Bundle expired: {} at node {}",
+            now.value, bundle_id, node
+        );
+    }
+
+    /// Delivers a bundle at its final node or stores it at the next hop.
+    fn handle_transfer_complete(
+        &mut self,
+        now: SimTime,
+        source: NodeId,
+        destination: NodeId,
+        bundle_id: u64,
+    ) {
+        let final_destination = self.final_destinations.get(&bundle_id).copied();
+
+        let Some(index) = self.find_bundle_index(source, bundle_id) else {
+            println!(
+                "[{:?}] Transfer skipped: bundle {} not found at {}",
+                now.value, bundle_id, source
+            );
+            return;
+        };
+
+        if !self.agents.contains_key(&destination) {
+            println!(
+                "[{:?}] Transfer skipped: receiver {} unknown",
+                now.value, destination
+            );
+            return;
+        }
+
+        let bundle = self.take_bundle(source, index);
+
+        if final_destination == Some(destination) {
+            self.metrics.transferred += 1;
+            self.metrics.delivered += 1;
+            self.final_destinations.remove(&bundle_id);
+            println!(
+                "[{:?}] Bundle delivered: {} at node {}",
+                now.value, bundle_id, destination
+            );
+        } else {
+            let receiver = self
+                .agents
+                .get_mut(&destination)
+                .expect("receiver existence checked above");
+            let stored = receiver.receive_bundle(bundle).is_ok();
+
+            if stored {
+                self.metrics.transferred += 1;
+                println!(
+                    "[{:?}] Transfer completed: {} -> {}, bundle {}",
+                    now.value, source, destination, bundle_id
+                );
+            } else {
+                self.metrics.dropped += 1;
+                self.final_destinations.remove(&bundle_id);
+                println!(
+                    "[{:?}] Transfer dropped: {} -> {}, bundle {} (no storage)",
+                    now.value, source, destination, bundle_id
+                );
+            }
+        }
+    }
+
+    /// Returns `(bundle_id, payload_size)` for every bundle stored at a node.
+    fn stored_bundles(&self, node: NodeId) -> Vec<(u64, usize)> {
+        self.agents
+            .get(&node)
+            .map(|agent| {
+                agent
+                    .node
+                    .storage
+                    .iter()
+                    .map(|bundle| {
+                        (
+                            bundle
+                                .bundle_blocks
+                                .primary
+                                .creation_timestamp
+                                .sequence_number(),
+                            bundle.bundle_blocks.payload.len(),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Locates a bundle by its BPv7 sequence number rather than by index.
+    fn find_bundle_index(&self, node: NodeId, bundle_id: u64) -> Option<usize> {
+        self.agents
+            .get(&node)?
+            .node
+            .storage
+            .iter()
+            .position(|bundle| {
+                bundle
+                    .bundle_blocks
+                    .primary
+                    .creation_timestamp
+                    .sequence_number()
+                    == bundle_id
+            })
+    }
+
+    /// Removes a stored bundle and keeps `storage_used` consistent.
+    fn take_bundle(&mut self, node: NodeId, index: usize) -> Bpv7 {
+        let agent = self
+            .agents
+            .get_mut(&node)
+            .expect("node existence checked by caller");
+        let size = agent.node.storage[index].bundle_blocks.payload.len();
+        let bundle = agent.node.storage.remove(index);
+        agent.node.storage_used = agent.node.storage_used.saturating_sub(size);
+        bundle
     }
 
     pub fn schedule_event(&mut self, event: SimEvent) {
