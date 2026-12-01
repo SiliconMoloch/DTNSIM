@@ -1,8 +1,10 @@
+*This project was made to develop my Rust skills and deepen my knowledge of the DTN protocol.*
+
 # DTNSIM
 
 A small Delay/Disruption Tolerant Networking simulator written in Rust. It is driven by the ESA/CCSDS reference scenarios and built around three crates: `dtnsim` (event engine, scenario parsing, UI and metrics), `bpv7` (minimal BPv7 structures: primary block and canonical blocks) and `cbor` (the CBOR encoder/decoder used by `bpv7`).
 
-*This project was made to develop my Rust skills and deepen my knowledge of the DTN protocol.*
+
 
 ![Demo: selecting the custom scenario from the menu, then running the simulation](docs/demo.gif)
 
