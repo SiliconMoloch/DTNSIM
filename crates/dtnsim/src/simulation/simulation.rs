@@ -45,6 +45,24 @@ impl SimParams {
     }
 }
 
+#[derive(Debug, Default)]
+pub struct Metrics {
+    pub generated: usize,
+    pub transferred: usize,
+    pub delivered: usize,
+    pub expired: usize,
+    pub dropped: usize,
+}
+
+impl Metrics {
+    pub fn summary(&self) -> String {
+        format!(
+            "Generated: {} | Transferred: {} | Delivered: {} | Expired: {} | Dropped: {}",
+            self.generated, self.transferred, self.delivered, self.expired, self.dropped
+        )
+    }
+}
+
 #[derive(Debug)]
 pub struct SimEngine {
     pub sim_params: SimParams,
@@ -68,11 +86,7 @@ pub struct SimEngine {
 
     pub final_destinations: HashMap<NodeId, NodeId>,
 
-    pub generated: usize,
-    pub transferred: usize,
-    pub delivered: usize,
-    pub expired: usize,
-    pub dropped: usize,
+    pub metrics: Metrics,
 }
 
 impl SimEngine {
@@ -91,11 +105,7 @@ impl SimEngine {
             scenarios_path,
             next_bundle_id: 0,
             final_destinations: HashMap::new(),
-            generated: 0,
-            transferred: 0,
-            delivered: 0,
-            expired: 0,
-            dropped: 0,
+            metrics: Metrics::default(),
         }
     }
 
@@ -381,10 +391,10 @@ impl SimEngine {
                 }
 
                 if stored {
-                    self.generated += 1;
+                    self.metrics.generated += 1;
                     self.final_destinations.insert(bundle_id, destination);
                 } else {
-                    self.dropped += 1;
+                    self.metrics.dropped += 1;
                 }
             }
 
@@ -406,7 +416,7 @@ impl SimEngine {
                 }
 
                 if deleted {
-                    self.expired += 1;
+                    self.metrics.expired += 1;
                     self.final_destinations.remove(&bundle_id);
                 }
 
@@ -461,8 +471,8 @@ impl SimEngine {
                 };
 
                 if final_destination == Some(destination) {
-                    self.transferred += 1;
-                    self.delivered += 1;
+                    self.metrics.transferred += 1;
+                    self.metrics.delivered += 1;
                     self.final_destinations.remove(&bundle_id);
                     println!(
                         "[{:?}] Bundle delivered: {} at node {}",
@@ -481,13 +491,13 @@ impl SimEngine {
                     };
 
                     if stored {
-                        self.transferred += 1;
+                        self.metrics.transferred += 1;
                         println!(
                             "[{:?}] Transfer completed: {} -> {}, bundle {}",
                             event.time.value, source, destination, bundle_id
                         );
                     } else {
-                        self.dropped += 1;
+                        self.metrics.dropped += 1;
                         self.final_destinations.remove(&bundle_id);
                         println!(
                             "[{:?}] Transfer dropped: {} -> {}, bundle {} (no storage)",
@@ -512,9 +522,6 @@ impl SimEngine {
         }
 
         println!("Simulation finished.");
-        println!(
-            "Generated: {} | Transferred: {} | Delivered: {} | Expired: {} | Dropped: {}",
-            self.generated, self.transferred, self.delivered, self.expired, self.dropped
-        );
+        println!("{}", self.metrics.summary());
     }
 }
