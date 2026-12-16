@@ -8,6 +8,8 @@ impl BlockType {
     pub const PREVIOUS_NODE: Self = Self(6);
     pub const BUNDLE_AGE: Self = Self(7);
     pub const HOP_COUNT: Self = Self(10);
+    pub const BLOCK_INTEGRITY: Self = Self(11);
+    pub const BLOCK_CONFIDENTIALITY: Self = Self(12);
 
     pub fn from_u64(value: u64) -> Self {
         Self(value)
