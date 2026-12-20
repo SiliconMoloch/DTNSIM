@@ -1,5 +1,7 @@
 use crate::block::{CanonicalBlock, PrimaryBlock};
+use crate::bundle::BundleError;
 use cbor::CborEncoder;
+use std::collections::HashSet;
 
 pub trait BundleBlock {
     fn raw_data(&self) -> &[u8];
@@ -61,6 +63,43 @@ impl BundleBlocks {
         );
         blocks
     }
+
+pub fn validate(&self) -> Result<(), BundleError> {
+    let mut block_numbers = HashSet::new();
+    let mut has_payload_block = false;
+
+    for (index, block) in self.canonical_blocks.iter().enumerate() {
+        let number = block.number();
+
+        if !block_numbers.insert(number) {
+            return Err(BundleError::DuplicateBlockNumber);
+        }
+
+        if block.block_type().is_payload() {
+            if has_payload_block {
+                return Err(BundleError::MultiplePayloadBlocks);
+            }
+
+            if number != 1 {
+                return Err(BundleError::InvalidBlockNumber);
+            }
+
+            if index != self.canonical_blocks.len() - 1 {
+                return Err(BundleError::PayloadNotLast);
+            }
+
+            has_payload_block = true;
+        } else if number <= 1 {
+            return Err(BundleError::InvalidBlockNumber);
+        }
+    }
+
+    if !has_payload_block {
+        return Err(BundleError::MissingPayloadBlock);
+    }
+
+    Ok(())
+}
 }
 
 #[derive(Debug)]
