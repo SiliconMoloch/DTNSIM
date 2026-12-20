@@ -26,27 +26,39 @@ impl BundleBlock for CanonicalBlock {
 #[derive(Debug)]
 pub struct BundleBlocks {
     pub primary: PrimaryBlock,
-    pub extensions: Vec<CanonicalBlock>,
-    pub payload: CanonicalBlock,
+    pub canonical_blocks: Vec<CanonicalBlock>,
 }
 
 impl BundleBlocks {
     pub fn new(creation_time: u64, sequence_number: u64) -> Self {
         Self {
             primary: PrimaryBlock::new(creation_time, sequence_number),
-            extensions: Vec::new(),
-            payload: CanonicalBlock::new_payload(Vec::new()),
+            canonical_blocks: vec![CanonicalBlock::new_payload(Vec::new())],
         }
     }
 
+    pub fn payload_block(&self) -> &CanonicalBlock {
+        self.canonical_blocks
+            .iter()
+            .find(|block| block.block_type().is_payload())
+            .expect("BPv7 bundle must contain a payload block")
+    }
+
+    pub fn payload_block_mut(&mut self) -> &mut CanonicalBlock {
+        self.canonical_blocks
+            .iter_mut()
+            .find(|block| block.block_type().is_payload())
+            .expect("BPv7 bundle must contain a payload block")
+    }
+
     pub fn as_blocks(&self) -> Vec<&dyn BundleBlock> {
-        let mut blocks: Vec<&dyn BundleBlock> = vec![&self.primary];
+        let mut blocks: Vec<&dyn BundleBlock> = Vec::with_capacity(1 + self.canonical_blocks.len());
+        blocks.push(&self.primary);
         blocks.extend(
-            self.extensions
+            self.canonical_blocks
                 .iter()
                 .map(|block| block as &dyn BundleBlock),
         );
-        blocks.push(&self.payload);
         blocks
     }
 }
