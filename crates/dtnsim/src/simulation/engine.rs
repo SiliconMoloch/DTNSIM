@@ -403,8 +403,7 @@ impl SimEngine {
         let bundle = Bpv7 {
             bundle_blocks: BundleBlocks {
                 primary: bpv7::block::PrimaryBlock::new(now.value, bundle_id),
-                extensions: Vec::new(),
-                payload: CanonicalBlock::new_payload(vec![0u8; size]),
+                canonical_blocks: vec![CanonicalBlock::new_payload(vec![0u8; size])],
             },
         };
 
@@ -528,7 +527,7 @@ impl SimEngine {
                                 .primary
                                 .creation_timestamp
                                 .sequence_number(),
-                            bundle.bundle_blocks.payload.len(),
+                            bundle.bundle_blocks.payload_block().len(),
                         )
                     })
                     .collect()
@@ -559,7 +558,10 @@ impl SimEngine {
             .agents
             .get_mut(&node)
             .expect("node existence checked by caller");
-        let size = agent.node.storage[index].bundle_blocks.payload.len();
+        let size = agent.node.storage[index]
+            .bundle_blocks
+            .payload_block()
+            .len();
         let bundle = agent.node.storage.remove(index);
         agent.node.storage_used = agent.node.storage_used.saturating_sub(size);
         bundle

@@ -22,7 +22,7 @@ impl BundleAgent {
 
     /// Stores a bundle, or returns it boxed when capacity is exhausted.
     pub fn receive_bundle(&mut self, bundle: Bpv7) -> Result<(), Box<Bpv7>> {
-        let required = bundle.bundle_blocks.payload.len();
+        let required = bundle.bundle_blocks.payload_block().len();
 
         if !self.has_storage_space(required) {
             return Err(Box::new(bundle));
@@ -40,7 +40,7 @@ impl BundleAgent {
         }
 
         let bundle = self.node.storage.remove(index);
-        let size = bundle.bundle_blocks.payload.len();
+        let size = bundle.bundle_blocks.payload_block().len();
 
         self.node.storage_used = self.node.storage_used.saturating_sub(size);
 
